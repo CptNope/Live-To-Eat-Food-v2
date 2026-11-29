@@ -165,7 +165,9 @@ function ltef_share_data() {
 		$term = get_queried_object();
 		$name = html_entity_decode( $term->name, ENT_QUOTES, 'UTF-8' );
 		$what = array( 'ltef_area' => 'Places to eat in ' . $name . ', from Tina’s videos and the rest of Worcester.', 'ltef_craving' => 'Where to get ' . strtolower( $name ) . ' around Worcester, from the places Tina ate at and more.' )[ $term->taxonomy ] ?? '';
-		$desc = $term->description ? ltef_share_text( $term->description, 220 ) : ( $what ? $what : $desc );
+		$hub  = function_exists( 'ltef_is_hub' ) && ltef_is_hub() ? ltef_hub_description( $term ) : '';
+		$desc = $term->description ? ltef_share_text( $term->description, 220 ) : ( $hub ? $hub : ( $what ? $what : $desc ) );
+		$name = $hub ? ltef_term_phrase( $term ) : $name;
 		return array( $title, $desc, $type, array( $name, ltef_share_text( $desc, 120 ), '', '', 'sticker:lemon' ) );
 	}
 	return array( $title, $desc, $type, $card );

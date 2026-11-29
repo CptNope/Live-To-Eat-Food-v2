@@ -201,3 +201,21 @@
   .toast { bottom: 100px; }
 }
 
+
+/* Neighborhood and craving pages (ltef/term-places): cards of the places Tina ate at, then rows */
+.ltef-hub .hub-head { margin-bottom: 28px; max-width: 760px; }
+.ltef-hub .hub-head .hub-kind { margin: 0 0 6px; }
+.ltef-hub .hub-head .lede { margin-top: 12px; }
+.ltef-hub .hub-sec { margin-top: 40px; }
+.ltef-hub .hub-sec > .h-m { margin-bottom: 6px; }
+.ltef-hub .hub-sec > .meta { margin: 0 0 16px; }
+.ltef-hub .hub-sec > .cards { margin-top: 16px; }
+.ltef-hub .hub-sec > .explore-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 12px 18px; }
+.ltef-hub .hub-more { margin-top: 48px; }
+.ltef-hub .hub-more .ltef-chips { margin-top: 10px; flex-wrap: wrap; }
+@media (max-width: 560px) {  /* a whole page of them: two across, like a video grid, not a swipe row */
+  .cards.cards--hub:has(> .ltef-card) { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-columns: auto; overflow: visible; scroll-snap-type: none; gap: 14px; padding: 0; margin-inline: 0; }
+  .cards--hub .ltef-card__name { font-size: 18px; }
+  .cards--hub .ltef-card__ph .ltef-lbl { font-size: 12px; white-space: normal; max-width: calc(100% - 16px); line-height: 1.2; }
+  .cards--hub .ltef-note { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+}
