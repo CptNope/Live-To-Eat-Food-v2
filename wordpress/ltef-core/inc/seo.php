@@ -193,7 +193,7 @@ function ltef_video_sitemap_xml() {
 	}
 	$ids = get_posts(
 		array(
-			'post_type'           => 'ltef_place',
+			'post_type'           => array( 'ltef_place', 'post' ),
 			'post_status'         => 'publish',
 			'numberposts'         => -1,
 			'fields'              => 'ids',
@@ -209,7 +209,8 @@ function ltef_video_sitemap_xml() {
 			continue;
 		}
 		$entries = '';
-		foreach ( ltef_place_videos_ld( $id ) as $v ) {
+		$videos = 'ltef_place' === get_post_type( $id ) ? ltef_place_videos_ld( $id ) : ( function_exists( 'ltef_guide_videos_ld' ) ? ltef_guide_videos_ld( $id ) : array() );
+		foreach ( $videos as $v ) {
 			if ( empty( $v['embedUrl'] ) ) {
 				continue;
 			}
@@ -247,12 +248,14 @@ add_action(
 	1
 );
 
-add_action(
-	'save_post_ltef_place',
-	function () {
-		delete_transient( 'ltef_video_sitemap' );
-	}
-);
+foreach ( array( 'save_post_ltef_place', 'save_post_post' ) as $ltef_hook ) {
+	add_action(
+		$ltef_hook,
+		function () {
+			delete_transient( 'ltef_video_sitemap' );
+		}
+	);
+}
 
 /** robots.txt lists the video sitemap beside the others. */
 add_filter(
