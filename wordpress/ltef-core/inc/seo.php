@@ -264,7 +264,7 @@ add_filter(
 		}
 		return $out;
 	},
-	30,
+	1001, // after Search Intel's robots.txt editor (999), which replaces the whole file, and its AI line (1000)
 	2
 );
 
