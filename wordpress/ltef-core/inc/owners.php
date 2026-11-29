@@ -27,6 +27,7 @@ function ltef_owner_fields() {
 		'phone'      => array( 'Phone', 'tel', '' ),
 		'website'    => array( 'Website', 'url', 'Like yourplace.com' ),
 		'menu'       => array( 'Menu link', 'url', 'A page or PDF with your current menu.' ),
+		'reserve'    => array( 'Reservations link', 'url', 'Where people book a table: OpenTable, Resy, Tock or your own page. Leave blank if you don’t take reservations.' ),
 		'hours'      => array( 'Hours', 'text', 'Like: Tue–Sun 11–9, closed Mon. Saving marks them checked today.' ),
 		'owner_note' => array( 'A note from you', 'textarea', 'Shown on your page as “From the owner”: something that stays true, like cash only, parking out back or BYOB. Up to ' . LTEF_OWNER_NOTE_MAX . ' characters.', LTEF_OWNER_NOTE_MAX ),
 		'announce'       => array( 'Announcement', 'textarea', 'News for now: a holiday menu, a pop-up, closed for a week. Shown near the top of your page with the day you post it. Up to ' . LTEF_OWNER_ANNOUNCE_MAX . ' characters. Clear it to take it down.', LTEF_OWNER_ANNOUNCE_MAX ),
@@ -250,7 +251,7 @@ function ltef_owner_claim_flags( $post_id ) {
 /** Claim form name => listing field, for the details an owner can suggest on their claim. */
 /** Short names for listing fields in Tina's notes: "their phone, hours and note". */
 function ltef_owner_short( $key ) {
-	return array( 'phone' => 'phone', 'website' => 'website', 'menu' => 'menu link', 'hours' => 'hours', 'owner_note' => 'note' )[ $key ] ?? $key;
+	return array( 'phone' => 'phone', 'website' => 'website', 'menu' => 'menu link', 'reserve' => 'reservations link', 'hours' => 'hours', 'owner_note' => 'note' )[ $key ] ?? $key;
 }
 
 function ltef_owner_claim_map() {

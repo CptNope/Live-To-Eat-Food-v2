@@ -129,6 +129,10 @@ function ltef_si_place_node( $post_id ) {
 		if ( '' !== $menu ) {
 			$node['hasMenu'] = $menu;
 		}
+		$book = trim( (string) ltef_meta( $post_id, 'reserve' ) );
+		if ( '' !== $book ) {
+			$node['acceptsReservations'] = $book;
+		}
 	}
 	if ( 'Organization' !== $type ) {
 		$price = (string) ltef_meta( $post_id, 'price' );
