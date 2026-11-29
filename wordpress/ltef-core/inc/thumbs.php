@@ -176,13 +176,21 @@ function ltef_place_video_groups( $post_id ) {
 	return array_values( array_filter( $groups ) );
 }
 
+/** A place's videos, or the videos in a guide's Tina's-video blocks: each as a list of its copies. */
+function ltef_post_video_groups( $post_id ) {
+	if ( 'ltef_place' === get_post_type( $post_id ) ) {
+		return ltef_place_video_groups( $post_id );
+	}
+	return array_values( array_filter( wp_list_pluck( ltef_guide_videos( $post_id ), 'urls' ) ) );
+}
+
 /**
  * Save a thumbnail for each of a place's videos that has none yet, trying its copies YouTube first.
  * Returns how many of its videos still have no thumbnail.
  */
 function ltef_place_fetch_thumbs( $post_id ) {
 	$missing = 0;
-	foreach ( ltef_place_video_groups( $post_id ) as $urls ) {
+	foreach ( ltef_post_video_groups( $post_id ) as $urls ) {
 		usort(
 			$urls,
 			function ( $a, $b ) {
@@ -202,7 +210,7 @@ function ltef_place_fetch_thumbs( $post_id ) {
 		}
 		$missing += $got ? 0 : 1;
 	}
-	update_post_meta( $post_id, 'ltef_thumbs_for', md5( LTEF_THUMBS_VER . wp_json_encode( ltef_place_video_groups( $post_id ) ) ) );
+	update_post_meta( $post_id, 'ltef_thumbs_for', md5( LTEF_THUMBS_VER . wp_json_encode( ltef_post_video_groups( $post_id ) ) ) );
 	update_post_meta( $post_id, 'ltef_thumbs_missing', $missing );
 	return $missing;
 }
@@ -217,18 +225,17 @@ add_filter(
 	2
 );
 
-/** When a place is saved, fetch thumbnails for any new videos shortly after (not during the save). */
-add_action(
-	'save_post_ltef_place',
-	function ( $post_id ) {
-		if ( wp_is_post_revision( $post_id ) || 'publish' !== get_post_status( $post_id ) ) {
-			return;
-		}
-		if ( ! wp_next_scheduled( 'ltef_thumbs_one', array( (int) $post_id ) ) ) {
-			wp_schedule_single_event( time() + 45, 'ltef_thumbs_one', array( (int) $post_id ) );
-		}
+/** When a place or guide is saved, fetch thumbnails for any new videos shortly after (not during the save). */
+function ltef_thumbs_on_save( $post_id ) {
+	if ( wp_is_post_revision( $post_id ) || 'publish' !== get_post_status( $post_id ) ) {
+		return;
 	}
-);
+	if ( ! wp_next_scheduled( 'ltef_thumbs_one', array( (int) $post_id ) ) ) {
+		wp_schedule_single_event( time() + 45, 'ltef_thumbs_one', array( (int) $post_id ) );
+	}
+}
+add_action( 'save_post_ltef_place', 'ltef_thumbs_on_save' );
+add_action( 'save_post_post', 'ltef_thumbs_on_save' );
 add_action(
 	'ltef_thumbs_one',
 	function ( $post_id ) {
@@ -245,7 +252,7 @@ function ltef_thumbs_batch( $limit = 25, $seconds = 20 ) {
 	$start = time();
 	$ids   = get_posts(
 		array(
-			'post_type'   => 'ltef_place',
+			'post_type'   => array( 'ltef_place', 'post' ),
 			'post_status' => 'publish',
 			'numberposts' => -1,
 			'fields'      => 'ids',
@@ -255,7 +262,7 @@ function ltef_thumbs_batch( $limit = 25, $seconds = 20 ) {
 	);
 	$todo = array();
 	foreach ( $ids as $id ) {
-		$groups = ltef_place_video_groups( $id );
+		$groups = ltef_post_video_groups( $id );
 		if ( $groups && get_post_meta( $id, 'ltef_thumbs_for', true ) !== md5( LTEF_THUMBS_VER . wp_json_encode( $groups ) ) ) {
 			$todo[] = $id;
 		}

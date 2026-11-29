@@ -43,6 +43,9 @@ function ltef_block_defs() {
 		'giveaway-banner' => array( 'Giveaway banner', 'A banner while a giveaway runs, linking to how to enter. Shows nothing otherwise.', 'awards', array(), 'ltef_block_giveaway_banner', false ),
 		'vip-spots'      => array( 'VIP spots left', 'How many VIP Woo-pon spots are left this month, with a button to the form.', 'star-filled', array(), 'ltef_block_vip_spots', false ),
 		'in-memory'      => array( 'In loving memory', 'Places marked Closed for good, as cards. Shows nothing until there is one.', 'heart', array(), 'ltef_block_in_memory', false ),
+		'guides'         => array( 'Every guide', 'Tina’s walks and drives, then her trips, events and Instagram years, as covers.', 'book-alt', array(), 'ltef_block_guides', false ),
+		'guide-byline'   => array( 'Guide: byline', 'By Tina Vo, with when it was updated or the months its posts are from.', 'admin-users', array(), 'ltef_block_guide_byline', false ),
+		'guide-more'     => array( 'Guide: more guides', 'Three more guides, the same kind first.', 'book-alt', array(), 'ltef_block_guide_more', false ),
 		'term-places'    => array( 'Neighborhood or craving page', 'The heading, plain counts, the places Tina ate at as cards (newest first), then the ones she hasn’t tried, and links to the others. For the neighborhood, craving and “good with” templates.', 'location-alt', array(), 'ltef_block_term_places', false ),
 		'verdicts'       => array( 'Tina’s two verdicts', 'Favorite and Must try, explained.', 'star-filled', array(), 'ltef_block_verdicts', false ),
 	);

@@ -136,7 +136,7 @@ function ltef_share_data() {
 				$card = array( $name, $sub, 'Restaurant job', 'plain', 'sticker:lemon' );
 				break;
 			default:
-				$lede = has_excerpt( $id ) ? get_the_excerpt( $id ) : ltef_share_lede( $post->post_content );
+				$lede = 'post' === $post->post_type && function_exists( 'ltef_guide_description' ) ? ltef_guide_description( $id ) : ( has_excerpt( $id ) ? get_the_excerpt( $id ) : ltef_share_lede( $post->post_content ) );
 				$desc = ltef_share_text( $lede ? $lede : $post->post_content, 220 );
 				$desc = $desc ? $desc : $home;
 				$type = 'post' === $post->post_type ? 'article' : 'website';
