@@ -350,6 +350,7 @@ function ltef_place_facts( $post_id ) {
 	if ( '' === $menu && function_exists( 'ltef_owner_menu_files' ) && ltef_enhanced_on( $post_id ) && ltef_owner_menu_files( $post_id ) ) {
 		$menu = '<a class="ltef-btn ltef-btn--sm ltef-btn--alt" href="#full-menu">Menu</a>';
 	}
+	$book  = ltef_meta( $post_id, 'reserve' ) ? '<a class="ltef-btn ltef-btn--sm ltef-btn--alt" href="' . esc_url( ltef_meta( $post_id, 'reserve' ) ) . '" target="_blank" rel="noopener">Reserve<span class="vh"> a table (opens a new tab)</span></a>' : '';
 	$owned = function_exists( 'ltef_owner_emails' ) && ltef_owner_emails( $post_id );
 	$note  = $owned ? (string) ltef_meta( $post_id, 'owner_note' ) : '';
 	$from  = '' !== $note ? '<figure class="facts-owner"><figcaption class="facts-owner__by">' . ltef_icon( 'store' ) . 'From the owner</figcaption><blockquote><p>' . esc_html( $note ) . '</p></blockquote></figure>' : '';
@@ -358,7 +359,7 @@ function ltef_place_facts( $post_id ) {
 		: ( ltef_tina_owns( $post_id ) ? '' : '<p class="meta facts-claim">Is this your business? <a href="' . esc_url( add_query_arg( 'claim', $post_id, home_url( '/for-restaurants/' ) ) ) . '#claim">Claim this listing</a> to keep its hours, links and menu up to date. Free.</p>' );
 	return '<div class="panel facts-panel"><div style="display: grid; gap: 4px;"><h2 class="h-m" style="font-size: 30px;">Before you go</h2><p class="meta" style="margin: 0;">' . ( $owned ? 'From the owner, public listings and Tina’s posts.' : 'From public listings and Tina’s posts.' ) . '</p></div>'
 		. '<div class="facts-cols"><dl class="facts-dl">' . $dl . '</dl>' . $worth . '</div>' . $from
-		. '<div class="ltef-actions"><a class="ltef-btn ltef-btn--sm" href="' . esc_url( ltef_maps_url( get_the_title( $post_id ), $addr, $town ) ) . '" target="_blank" rel="noopener">' . ltef_icon( 'pin' ) . 'Get directions<span class="vh"> (opens Google Maps)</span></a>' . $web . $menu . '</div>' . $claim . '</div>';
+		. '<div class="ltef-actions"><a class="ltef-btn ltef-btn--sm" href="' . esc_url( ltef_maps_url( get_the_title( $post_id ), $addr, $town ) ) . '" target="_blank" rel="noopener">' . ltef_icon( 'pin' ) . 'Get directions<span class="vh"> (opens Google Maps)</span></a>' . $web . $menu . $book . '</div>' . $claim . '</div>';
 }
 
 /** The owner's announcement on a place page: dated, labeled as theirs and kept apart from Tina's take. */

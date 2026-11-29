@@ -37,6 +37,7 @@ function ltef_fields( $type ) {
 			'phone'       => array( 'Phone', 'tel', '' ),
 			'website'     => array( 'Website', 'url', '' ),
 			'menu'        => array( 'Menu link', 'url', 'Optional. Owners can set this themselves once their claim is approved.' ),
+			'reserve'     => array( 'Reservations link', 'url', 'Optional. Where to book a table: OpenTable, Resy, Tock or their own page. Shown as a Reserve button.' ),
 			'hours'       => array( 'Hours', 'text', 'Leave blank until someone checks them.' ),
 			'hours_checked' => array( 'Hours checked on', 'date', '' ),
 			'facts'       => array( 'Worth knowing', 'textarea', 'One fact per line.' ),
