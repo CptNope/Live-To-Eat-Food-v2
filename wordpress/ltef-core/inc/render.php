@@ -1042,7 +1042,8 @@ add_action(
 		if ( ltef_meta( $id, 'tina' ) ) {
 			$data['organizer'] = array( '@type' => 'Person', 'name' => 'Tina Vo', 'url' => home_url( '/' ) );
 		} elseif ( '' !== $by && 'organizer' === ltef_meta( $id, 'affiliation' ) ) {
-			$data['organizer'] = array( '@type' => 'Organization', 'name' => $by );
+			// "Listed by" is the name of the person who sent the event in.
+			$data['organizer'] = array( '@type' => 'Person', 'name' => $by );
 		}
 
 		// Tickets: only a price the listing states plainly ("Free" or "$35"), with its link when there is one.
