@@ -1019,9 +1019,48 @@ add_action(
 		if ( '' !== trim( $desc ) ) {
 			$data['description'] = $desc;
 		}
-		if ( preg_match( '/^\s*free\b/i', (string) ltef_meta( $id, 'price_text' ) ) ) {
+		$price_text = trim( (string) ltef_meta( $id, 'price_text' ) );
+		$free       = (bool) preg_match( '/^\s*free\b/i', $price_text );
+		if ( $free ) {
 			$data['isAccessibleForFree'] = true;
 		}
+
+		// The event's own picture: its featured image, or its flyer when that is an image (not a PDF).
+		$img = get_the_post_thumbnail_url( $id, 'full' );
+		if ( ! $img ) {
+			$flyer = (int) ltef_meta( $id, 'flyer' );
+			if ( $flyer && wp_attachment_is_image( $flyer ) ) {
+				$img = wp_get_attachment_image_url( $flyer, 'full' );
+			}
+		}
+		if ( $img ) {
+			$data['image'] = array( $img );
+		}
+
+		// Who runs it, only when the listing says so: Tina's own events, or a submitter who is the organizer.
+		$by = trim( (string) ltef_meta( $id, 'submitted_by' ) );
+		if ( ltef_meta( $id, 'tina' ) ) {
+			$data['organizer'] = array( '@type' => 'Person', 'name' => 'Tina Vo', 'url' => home_url( '/' ) );
+		} elseif ( '' !== $by && 'organizer' === ltef_meta( $id, 'affiliation' ) ) {
+			$data['organizer'] = array( '@type' => 'Organization', 'name' => $by );
+		}
+
+		// Tickets: only a price the listing states plainly ("Free" or "$35"), with its link when there is one.
+		$link  = (string) ltef_meta( $id, 'link' );
+		$offer = array();
+		if ( $free ) {
+			$offer['price'] = '0';
+		} elseif ( preg_match( '/^\s*\$\s*(\d+(?:\.\d{1,2})?)\s*$/', $price_text, $m ) ) {
+			$offer['price'] = $m[1];
+		}
+		if ( $offer ) {
+			$offer = array( '@type' => 'Offer', 'priceCurrency' => 'USD' ) + $offer;
+			if ( '' !== $link ) {
+				$offer['url'] = $link;
+			}
+			$data['offers'] = $offer;
+		}
+
 		echo '<script type="application/ld+json">' . wp_json_encode( $data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG ) . "</script>\n";
 	}
 );
