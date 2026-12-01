@@ -21,6 +21,7 @@ function ltef_brevo() {
 			'from_name'  => 'Tina at Live to Eat Food',
 			'from_email' => 'tina@livetoeatfoodie.com',
 			'send_mail'  => false,
+			'address'    => '',
 		)
 	);
 }
@@ -271,6 +272,7 @@ add_action(
 			$b['from_name']  = isset( $_POST['from_name'] ) ? sanitize_text_field( wp_unslash( $_POST['from_name'] ) ) : $b['from_name'];
 			$b['from_email'] = isset( $_POST['from_email'] ) ? sanitize_email( wp_unslash( $_POST['from_email'] ) ) : $b['from_email'];
 			$b['send_mail']  = ! empty( $_POST['send_mail'] );
+			$b['address']    = isset( $_POST['address'] ) ? sanitize_text_field( wp_unslash( $_POST['address'] ) ) : $b['address'];
 			update_option( 'ltef_brevo', $b, false );
 			$acct = $b['key'] ? ltef_brevo_account( true ) : null;
 			$msg  = is_wp_error( $acct ) ? 'Saved, but Brevo didn’t accept the key: ' . $acct->get_error_message() : 'Saved.';
@@ -355,10 +357,13 @@ function ltef_email_page() {
 		. '<tr><th scope="row"><label for="ltef-bk">Brevo API key</label></th><td><input type="password" id="ltef-bk" name="key" value="" class="regular-text" autocomplete="off" placeholder="' . ( $b['key'] ? esc_attr( 'Saved, ends in ' . substr( $b['key'], -4 ) ) : 'xkeysib-…' ) . '"><p class="description">' . ( $b['key'] ? 'Leave blank to keep the saved key. <label><input type="checkbox" name="forget" value="1"> Remove the saved key</label>' : 'Kept on the server and never shown again.' ) . '</p></td></tr>'
 		. '<tr><th scope="row"><label for="ltef-bl">Monthly Crumbs list</label></th><td>' . ( $on ? '<select id="ltef-bl" name="list_id">' . $opts . '</select><p class="description">Every signup on the site goes onto this list.</p>' : '<input type="hidden" name="list_id" value="' . (int) $b['list_id'] . '"><span class="description">Pick it once the key is saved.</span>' ) . '</td></tr>'
 		. '<tr><th scope="row"><label for="ltef-fn">Emails come from</label></th><td><input type="text" id="ltef-fn" name="from_name" value="' . esc_attr( $b['from_name'] ) . '" class="regular-text"> <input type="email" name="from_email" value="' . esc_attr( $b['from_email'] ) . '" class="regular-text" aria-label="From email"><p class="description">Must be a sender on livetoeatfoodie.com in Brevo. Replies go to this inbox.</p></td></tr>'
+		. '<tr><th scope="row"><label for="ltef-ad">Mailing address</label></th><td><input type="text" id="ltef-ad" name="address" value="' . esc_attr( $b['address'] ) . '" class="large-text" placeholder="Street or PO box, town, state, ZIP"><p class="description">Printed at the bottom of Monthly Crumbs. US law for marketing email (CAN-SPAM) asks for a postal address; a PO box works.</p></td></tr>'
 		. '<tr><th scope="row">The site’s own emails</th><td><label><input type="checkbox" name="send_mail" value="1"' . checked( $b['send_mail'], true, false ) . '> Send them through Brevo</label><p class="description">New-submission notifications and WordPress’s own emails (password resets and the rest). Your host’s mail often never arrives.</p></td></tr>'
 		. '</table>';
 	$form( 'save', $inner, 'Save' );
 
+	echo '<p><a class="button button-primary" href="' . esc_url( admin_url( 'edit.php?post_type=ltef_crumbs' ) ) . '">Write and send Monthly Crumbs</a></p>';
+	echo '<p><a class="button button-primary" href="' . esc_url( admin_url( 'edit.php?post_type=ltef_crumbs' ) ) . '">Write and send Monthly Crumbs</a></p>';
 	echo '<h2>Signups</h2>';
 	$waiting = count( ltef_brevo_unsynced() );
 	$total   = count(
