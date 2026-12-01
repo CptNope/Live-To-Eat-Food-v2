@@ -9,11 +9,6 @@ $u = function ( $p ) {
 	return esc_url( home_url( $p ) );
 };
 ?>
-<!-- wp:group {"tagName":"section","className":"is-style-sheet hide-if-no-enh","backgroundColor":"vinyl","layout":{"type":"constrained","contentSize":"1240px"}} -->
-<section class="wp-block-group is-style-sheet hide-if-no-enh has-vinyl-background-color has-background">
-<!-- wp:ltef/place-enhanced /-->
-</section>
-<!-- /wp:group -->
 <!-- wp:group {"tagName":"section","className":"is-style-sheet","backgroundColor":"pistachio","layout":{"type":"constrained","contentSize":"1240px"}} -->
 <section class="wp-block-group is-style-sheet has-pistachio-background-color has-background">
 <!-- wp:group {"className":"place-hero-wp"} -->
@@ -32,6 +27,7 @@ $u = function ( $p ) {
 <!-- wp:ltef/place-announcement /-->
 <!-- wp:ltef/place-more /-->
 <!-- wp:ltef/place-facts /-->
+<!-- wp:ltef/place-enhanced /-->
 <!-- wp:ltef/place-menu /-->
 <!-- wp:post-content {"className":"ltef-prose","layout":{"type":"default"}} /-->
 </section>

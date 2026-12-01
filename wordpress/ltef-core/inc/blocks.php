@@ -121,6 +121,9 @@ function ltef_block_place_take( $attrs, $content, $block ) {
 	}
 	$out  = '<div class="place-labels">' . ltef_place_labels( $id ) . '</div>';
 	$out .= '<p class="meta place-meta">' . esc_html( ltef_place_meta_line( $id ) ) . '</p>';
+	if ( function_exists( 'ltef_enhanced_links_html' ) ) {
+		$out .= ltef_enhanced_links_html( $id );
+	}
 	$own  = ltef_tina_owns( $id );
 	$v    = $own ? '' : ltef_verdict_html( ltef_meta( $id, 'verdict' ) );
 	if ( $own ) {

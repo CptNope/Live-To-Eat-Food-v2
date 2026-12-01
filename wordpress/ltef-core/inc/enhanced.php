@@ -7,8 +7,8 @@
  * fee in Money, and turns it off when the subscription ends. Cancelling from the listing screen keeps Enhanced
  * until the end of the month already paid for. Tina can also switch Enhanced on by hand on the place.
  *
- * Enhanced adds the owner's photos, story, menu highlights, full menu and booking links to the top of their page,
- * labeled as theirs, and puts the place in the "From local owners" row at the top of Explore (labeled, order changes
+ * Enhanced adds the owner's photos, story, menu highlights, full menu and booking links to their page, labeled as
+ * theirs and linked from the top of it, and puts the place in the "From local owners" row at the top of Explore (labeled, order changes
  * daily). It never changes her take, where a place falls in her lists, or whether it's in a guide.
  *
  * @package LTEF
@@ -154,8 +154,7 @@ function ltef_block_place_enhanced( $attrs, $content, $block ) {
 	$menu   = array_filter( preg_split( '/\r\n|\r|\n/', (string) ltef_meta( $id, 'highlights' ) ) );
 	$links  = array_filter( preg_split( '/\r\n|\r|\n/', (string) ltef_meta( $id, 'links' ) ) );
 	$full   = ltef_enhanced_menu_html( $id );
-	$typed  = function_exists( 'ltef_place_menu' ) && ltef_place_menu( $id );
-	if ( ! $photos && '' === $story && ! $menu && ! $links && '' === $full && ! $typed ) {
+	if ( ! $photos && '' === $story && ! $menu && ! $links && '' === $full ) {
 		return '';
 	}
 	$out = '';
@@ -180,8 +179,8 @@ function ltef_block_place_enhanced( $attrs, $content, $block ) {
 	}
 	$out .= $cols ? '<div class="enh-cols">' . $cols . '</div>' : '';
 	$out .= $full;
-	if ( $links || $typed ) {
-		$out .= '<div class="ltef-actions">' . ( $typed ? '<a class="ltef-btn ltef-btn--sm" href="#menu">See the menu</a>' : '' );
+	if ( $links ) {
+		$out .= '<div class="ltef-actions">';
 		foreach ( $links as $row ) {
 			$p = array_map( 'trim', explode( '|', $row, 2 ) );
 			if ( isset( $p[1] ) ) {
@@ -191,7 +190,7 @@ function ltef_block_place_enhanced( $attrs, $content, $block ) {
 		$out .= '</div>';
 	}
 	return ltef_wrap(
-		'<section class="panel enh" aria-labelledby="enh-h-' . (int) $id . '"><div class="enh-head"><h2 class="h-m" id="enh-h-' . (int) $id . '" style="font-size: 30px;">From ' . esc_html( get_the_title( $id ) ) . '</h2>' . ltef_label( 'enhanced', 'Enhanced listing' ) . '</div>'
+		'<section class="panel enh" id="from-owner" aria-labelledby="enh-h-' . (int) $id . '"><div class="enh-head"><h2 class="h-m" id="enh-h-' . (int) $id . '" style="font-size: 30px;">From ' . esc_html( get_the_title( $id ) ) . '</h2>' . ltef_label( 'enhanced', 'Enhanced listing' ) . '</div>'
 		. '<p class="meta" style="margin: 0;">Added and paid for by the owner. It never changes Tina’s take. <a href="' . esc_url( home_url( '/editorial-policy/' ) ) . '#enhanced">How that works</a></p>' . $out . '</section>',
 		'place-enhanced'
 	);
@@ -220,7 +219,7 @@ function ltef_enhanced_owner_panel( $place ) {
 	if ( ! ltef_enhanced_on( $place ) ) {
 		$pending = ( isset( $_GET['ltef_upgrade'] ) && 'done' === sanitize_key( wp_unslash( $_GET['ltef_upgrade'] ) ) ) || ltef_enhanced_sub_live( $place ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$items   = '<ul class="ltef-enh-list"><li>Your photos, up to ' . LTEF_ENH_PHOTOS . '</li><li>Your story, in your words</li><li>Menu highlights and prices</li><li>Your full menu, typed in so people and search engines can read it, or as a PDF or photos</li><li>Booking, ordering and class links</li><li>A spot in “From local owners” at the top of Explore, plus the start of your story on your card</li></ul>';
-		$head    = '<h2>Upgrade to an Enhanced listing</h2><p><strong>' . esc_html( $price ) . ' a month.</strong> Adds a section at the top of your page, labeled as yours:</p>' . $items
+		$head    = '<h2>Upgrade to an Enhanced listing</h2><p><strong>' . esc_html( $price ) . ' a month.</strong> Adds a section to your page, labeled as yours and linked from the top of it:</p>' . $items
 			. '<p class="description">It never changes Tina’s take, where you fall in her lists, or whether you’re in a guide. A basic listing stays free forever.</p>';
 		if ( $pending ) {
 			return '<div class="ltef-panel ltef-enh-offer">' . $head . '<p><strong>Thanks! Stripe is confirming your payment.</strong> Enhanced switches on within a minute: <a href="' . esc_url( ltef_owner_admin_url( array( 'ltef_upgrade' => 'done' ) ) ) . '">refresh this page</a>. You won’t be charged twice.</p></div>';
