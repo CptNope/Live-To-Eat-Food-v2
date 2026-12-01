@@ -814,9 +814,11 @@ add_action(
 			return;
 		}
 		wp_enqueue_media();
+		// No browser autosave here: the host blocks its check-ins, which shows a false "Connection lost".
+		wp_dequeue_script( 'autosave' );
 		wp_add_inline_script(
 			'media-editor',
-			"jQuery(function($){var frame,cell;$(document).on('click','[data-lc-choose]',function(e){e.preventDefault();cell=$(this).closest('[data-lc-pic]');if(!frame){frame=wp.media({title:'Choose the photo',button:{text:'Use this photo'},library:{type:'image'},multiple:false});frame.on('select',function(){var a=frame.state().get('selection').first().toJSON();var u=(a.sizes&&a.sizes.thumbnail?a.sizes.thumbnail.url:a.url);cell.find('input').val(a.id);cell.find('img').attr('src',u).show();cell.find('[data-lc-choose]').text('Change');cell.find('[data-lc-clear]').show();});}frame.open();});$(document).on('click','[data-lc-clear]',function(e){e.preventDefault();var c=$(this).closest('[data-lc-pic]');c.find('input').val(0);c.find('img').hide().attr('src','');c.find('[data-lc-choose]').text('Choose photo');$(this).hide();});});"
+			"jQuery(function($){var frame,cell;$(document).on('click','[name=ltef_crumbs_do]',function(){ $(window).off('beforeunload.edit-post');window.onbeforeunload=null;});$(document).on('click','[data-lc-choose]',function(e){e.preventDefault();cell=$(this).closest('[data-lc-pic]');if(!frame){frame=wp.media({title:'Choose the photo',button:{text:'Use this photo'},library:{type:'image'},multiple:false});frame.on('select',function(){var a=frame.state().get('selection').first().toJSON();var u=(a.sizes&&a.sizes.thumbnail?a.sizes.thumbnail.url:a.url);cell.find('input').val(a.id);cell.find('img').attr('src',u).show();cell.find('[data-lc-choose]').text('Change');cell.find('[data-lc-clear]').show();});}frame.open();});$(document).on('click','[data-lc-clear]',function(e){e.preventDefault();var c=$(this).closest('[data-lc-pic]');c.find('input').val(0);c.find('img').hide().attr('src','');c.find('[data-lc-choose]').text('Choose photo');$(this).hide();});});"
 		);
 	}
 );
