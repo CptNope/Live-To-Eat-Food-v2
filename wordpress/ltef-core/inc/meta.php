@@ -32,7 +32,7 @@ function ltef_fields( $type ) {
 			'verdict'     => array( 'Tina’s verdict', 'select', 'Only Tina picks this. Most places get neither.', array( '' => 'No verdict', 'favorite' => 'Favorite (star)', 'dont-miss' => 'Must try (target)' ) ),
 			'hosted'      => array( 'Hosted visit', 'checkbox', 'The place invited Tina and covered the meal. The page says so above her take.' ),
 			'own'         => array( 'Tina’s own business', 'checkbox', 'Tina owns it. The page and every list say so, and it never gets a verdict (federal advertising rules ask creators to disclose this).' ),
-			'enhanced'    => array( 'Enhanced listing', 'checkbox', 'The owner pays for extra modules: their section at the top of the page, a full menu, and a spot in “From local owners” on Explore. Never changes Tina’s take or where they fall in her lists.' ),
+			'enhanced'    => array( 'Enhanced listing', 'checkbox', 'The owner pays for extra modules: their own section (linked from the top of the page), a full menu, and a spot in “From local owners” on Explore. Never changes Tina’s take or where they fall in her lists.' ),
 			'enhanced_until' => array( 'Free Enhanced until', 'date', 'For Enhanced given free (no Stripe plan): it switches off after this day, and the owner gets a reminder a week before. Leave blank for no end.' ),
 			'phone'       => array( 'Phone', 'tel', '' ),
 			'website'     => array( 'Website', 'url', '' ),

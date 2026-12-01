@@ -270,3 +270,6 @@
 .fmenu__note { margin: 0; font-size: 15px; font-style: italic; }
 .fmenu__sub { display: grid; gap: 8px; }
 .fmenu__subh { font: 700 17px/1.2 var(--font-display); margin: 6px 0 0; text-transform: none; }
+.enh-links { margin: 6px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 0; }
+.enh-links > span { margin: 0 8px; }
+.enh-links a { font-weight: 700; }

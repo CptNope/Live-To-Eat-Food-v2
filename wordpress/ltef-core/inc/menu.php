@@ -294,3 +294,25 @@ function ltef_block_enhanced_picks() {
 		'enh-picks'
 	);
 }
+
+/**
+ * Under the labels at the top of an Enhanced page: jump links to what the owner added, and how any
+ * business can get the same. Small, so it never competes with Tina's take.
+ */
+function ltef_enhanced_links_html( $place ) {
+	if ( ! function_exists( 'ltef_enhanced_on' ) || ! ltef_enhanced_on( $place ) ) {
+		return '';
+	}
+	$links = array();
+	if ( ltef_place_menu( $place ) ) {
+		$links[] = '<a href="#menu">See their menu</a>';
+	}
+	$owner_bits = ltef_owner_gallery( $place ) || '' !== (string) ltef_meta( $place, 'story' ) || '' !== trim( (string) ltef_meta( $place, 'highlights' ) ) || '' !== trim( (string) ltef_meta( $place, 'links' ) ) || ltef_owner_menu_files( $place );
+	if ( $owner_bits ) {
+		$links[] = '<a href="#from-owner">From the owner</a>';
+	}
+	$page    = get_page_by_path( 'work-with-tina' );
+	$learn   = ( $page ? get_permalink( $page ) : home_url( '/work-with-tina/' ) ) . '#enhanced';
+	$links[] = '<a href="' . esc_url( $learn ) . '">Get an Enhanced listing for your place</a>';
+	return '<p class="meta enh-links">' . implode( '<span aria-hidden="true"> · </span>', $links ) . '</p>';
+}
