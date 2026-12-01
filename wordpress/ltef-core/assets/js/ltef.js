@@ -411,4 +411,24 @@
 		if ( 'Escape' !== e.key ) return;
 		menus.forEach( function ( d ) { if ( d.open ) { d.open = false; d.querySelector( 'summary' ).focus(); } } );
 	} );
+
+	/* Follow Tina: close on Escape or a tap outside; jump to the signup form when this page has one. */
+	var fab = document.querySelector( '[data-follow-fab]' );
+	if ( fab ) {
+		document.addEventListener( 'click', function ( e ) { if ( fab.open && ! fab.contains( e.target ) ) fab.open = false; } );
+		document.addEventListener( 'keydown', function ( e ) {
+			if ( 'Escape' === e.key && fab.open ) { fab.open = false; fab.querySelector( 'summary' ).focus(); }
+		} );
+		var su = fab.querySelector( '[data-follow-signup]' );
+		var form = document.getElementById( 'crumbs-signup' );
+		if ( su && form ) {
+			su.addEventListener( 'click', function ( e ) {
+				e.preventDefault();
+				fab.open = false;
+				form.scrollIntoView( { behavior: window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ? 'auto' : 'smooth', block: 'center' } );
+				var email = form.querySelector( 'input[type="email"]' );
+				if ( email ) setTimeout( function () { email.focus( { preventScroll: true } ); }, 400 );
+			} );
+		}
+	}
 } )();
