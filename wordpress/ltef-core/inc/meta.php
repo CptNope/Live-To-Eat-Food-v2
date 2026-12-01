@@ -32,11 +32,12 @@ function ltef_fields( $type ) {
 			'verdict'     => array( 'Tina’s verdict', 'select', 'Only Tina picks this. Most places get neither.', array( '' => 'No verdict', 'favorite' => 'Favorite (star)', 'dont-miss' => 'Must try (target)' ) ),
 			'hosted'      => array( 'Hosted visit', 'checkbox', 'The place invited Tina and covered the meal. The page says so above her take.' ),
 			'own'         => array( 'Tina’s own business', 'checkbox', 'Tina owns it. The page and every list say so, and it never gets a verdict (federal advertising rules ask creators to disclose this).' ),
-			'enhanced'    => array( 'Enhanced listing', 'checkbox', 'The owner pays for extra modules. Never changes Tina’s take or any ranking.' ),
+			'enhanced'    => array( 'Enhanced listing', 'checkbox', 'The owner pays for extra modules: their section at the top of the page, a full menu, and a spot in “From local owners” on Explore. Never changes Tina’s take or where they fall in her lists.' ),
 			'enhanced_until' => array( 'Free Enhanced until', 'date', 'For Enhanced given free (no Stripe plan): it switches off after this day, and the owner gets a reminder a week before. Leave blank for no end.' ),
 			'phone'       => array( 'Phone', 'tel', '' ),
 			'website'     => array( 'Website', 'url', '' ),
 			'menu'        => array( 'Menu link', 'url', 'Optional. Owners can set this themselves once their claim is approved.' ),
+			'menu_full'   => array( 'Full menu (Enhanced)', 'textarea', 'Shown only while Enhanced. One thing per line: # Section, ## smaller heading, > note, then each dish as name | price | description. Owners edit this from their login.' ),
 			'reserve'     => array( 'Reservations link', 'url', 'Optional. Where to book a table: OpenTable, Resy, Tock or their own page. Shown as a Reserve button.' ),
 			'hours'       => array( 'Hours', 'text', 'Leave blank until someone checks them.' ),
 			'hours_checked' => array( 'Hours checked on', 'date', '' ),
@@ -202,7 +203,7 @@ function ltef_render_meta_box( $post ) {
 				}
 				echo '</select>';
 			} elseif ( 'textarea' === $kind ) {
-				printf( '<textarea id="%1$s" name="%1$s" rows="3" class="large-text">%2$s</textarea>', esc_attr( $id ), esc_textarea( $value ) );
+				printf( '<textarea id="%1$s" name="%1$s" rows="%3$d" class="large-text">%2$s</textarea>', esc_attr( $id ), esc_textarea( $value ), 'menu_full' === $key ? 16 : 3 );
 			} elseif ( 'place' === $kind ) {
 				$places = get_posts( array( 'post_type' => 'ltef_place', 'numberposts' => -1, 'orderby' => 'title', 'order' => 'ASC', 'post_status' => 'publish' ) );
 				printf( '<select id="%1$s" name="%1$s"><option value="0">—</option>', esc_attr( $id ) );

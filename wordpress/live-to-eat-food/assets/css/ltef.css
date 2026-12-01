@@ -802,6 +802,30 @@ textarea.ltef-input { min-height: 96px; padding: 12px 16px; border-radius: 18px;
   .guide-stop.has-vid { grid-template-columns: 96px minmax(0, 1fr); }
   .guide-stop__vid .tt { width: 96px; }
 }
+
+/* Enhanced: the owner's section at the top of their page, "From local owners" on Explore, the typed-in menu */
+.hide-if-no-enh:not(:has(.place-enhanced, .enh-picks)) { display: none; }
+.enh-picks__h { display: grid; gap: 6px; margin-bottom: 18px; }
+.enh-picks__h .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+.fmenu { display: grid; gap: 14px; margin-top: 28px; }
+.fmenu__sec { border-top: 1.5px solid rgba(30,59,42,.14); }
+.fmenu__sec:last-child { border-bottom: 1.5px solid rgba(30,59,42,.14); }
+.fmenu__sec > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 2px; cursor: pointer; list-style: none; }
+.fmenu__sec > summary::-webkit-details-marker { display: none; }
+.fmenu__sec > summary:focus-visible { outline: 2px solid var(--basil, #1e3b2a); outline-offset: 2px; border-radius: 8px; }
+.fmenu__h { font: 700 22px/1.2 var(--font-display); margin: 0; color: var(--basil, #1e3b2a); }
+.fmenu__chev { width: 12px; height: 12px; border-right: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor; transform: rotate(45deg) translateY(-3px); transition: transform .2s; flex: none; }
+.fmenu__sec[open] .fmenu__chev { transform: rotate(-135deg) translateY(-3px); }
+.fmenu__body { padding: 0 2px 18px; display: grid; gap: 14px; }
+.fmenu__items { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px 32px; }
+.fmenu__row { display: flex; align-items: baseline; gap: 8px; }
+.fmenu__name { font-weight: 700; }
+.fmenu__dots { flex: 1; border-bottom: 1.5px dotted rgba(30,59,42,.35); transform: translateY(-4px); min-width: 12px; }
+.fmenu__price { font-weight: 700; white-space: nowrap; }
+.fmenu__desc { margin: 2px 0 0; font-size: 15px; line-height: 1.45; opacity: .85; }
+.fmenu__note { margin: 0; font-size: 15px; font-style: italic; }
+.fmenu__sub { display: grid; gap: 8px; }
+.fmenu__subh { font: 700 17px/1.2 var(--font-display); margin: 6px 0 0; text-transform: none; }
 /* ---------------------------------------------------------------- WordPress: blocks wearing the brand */
 body { background: var(--lemon); }
 .wp-site-blocks { padding-bottom: 8px; }

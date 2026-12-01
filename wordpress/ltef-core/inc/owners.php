@@ -76,6 +76,7 @@ function ltef_owner_enhanced_fields() {
 		'story'      => array( 'Your story', 'textarea', 'Who you are, what you cook and what to order, in your words. Up to 700 characters.', 700 ),
 		'highlights' => array( 'Menu highlights', 'lines', 'One dish per line, with the price after a bar: Margherita pie | $16. Up to 10.', 10 ),
 		'links'      => array( 'Booking and ordering links', 'links', 'One per line: what it is, a bar, then the address. Book a table | resy.com/your-place. Up to 3.', 3 ),
+		'menu_full'  => array( 'Your full menu', 'menu', 'Shown on your page as your menu, section by section. One thing per line: # starts a section (# Hot Tapas), ## a smaller heading inside it (## Pintxos), > a note under the heading (> Served with bread), and each dish as name | price | what’s in it (Torched Oysters | $15 | Manchego béchamel). Price and description are optional. Up to ' . LTEF_MENU_MAX_LINES . ' lines.', LTEF_MENU_MAX_LINES ),
 	);
 }
 
@@ -431,6 +432,11 @@ function ltef_owner_clean( $input, $fields ) {
 				if ( $val > wp_date( 'Y-m-d', strtotime( '+' . LTEF_OWNER_ANNOUNCE_CAP . ' days' ) ) ) {
 					return new WP_Error( 'date', $def[0] . ' can be up to ' . LTEF_OWNER_ANNOUNCE_CAP . ' days from today.' );
 				}
+			}
+		} elseif ( 'menu' === $type ) {
+			$val = ltef_menu_clean( $raw, $def[0] );
+			if ( is_wp_error( $val ) ) {
+				return $val;
 			}
 		} elseif ( 'lines' === $type || 'links' === $type ) {
 			$rows = array_values( array_filter( array_map( 'trim', preg_split( '/\r\n|\r|\n/', sanitize_textarea_field( $raw ) ) ) ) );

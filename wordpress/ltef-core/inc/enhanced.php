@@ -7,8 +7,9 @@
  * fee in Money, and turns it off when the subscription ends. Cancelling from the listing screen keeps Enhanced
  * until the end of the month already paid for. Tina can also switch Enhanced on by hand on the place.
  *
- * Enhanced adds the owner's photos, story, menu highlights and booking links to their page, after Tina's take and
- * labeled as theirs. It never changes her take, the order of any list, or whether a place is in a guide.
+ * Enhanced adds the owner's photos, story, menu highlights, full menu and booking links to the top of their page,
+ * labeled as theirs, and puts the place in the "From local owners" row at the top of Explore (labeled, order changes
+ * daily). It never changes her take, where a place falls in her lists, or whether it's in a guide.
  *
  * @package LTEF
  */
@@ -153,7 +154,8 @@ function ltef_block_place_enhanced( $attrs, $content, $block ) {
 	$menu   = array_filter( preg_split( '/\r\n|\r|\n/', (string) ltef_meta( $id, 'highlights' ) ) );
 	$links  = array_filter( preg_split( '/\r\n|\r|\n/', (string) ltef_meta( $id, 'links' ) ) );
 	$full   = ltef_enhanced_menu_html( $id );
-	if ( ! $photos && '' === $story && ! $menu && ! $links && '' === $full ) {
+	$typed  = function_exists( 'ltef_place_menu' ) && ltef_place_menu( $id );
+	if ( ! $photos && '' === $story && ! $menu && ! $links && '' === $full && ! $typed ) {
 		return '';
 	}
 	$out = '';
@@ -178,8 +180,8 @@ function ltef_block_place_enhanced( $attrs, $content, $block ) {
 	}
 	$out .= $cols ? '<div class="enh-cols">' . $cols . '</div>' : '';
 	$out .= $full;
-	if ( $links ) {
-		$out .= '<div class="ltef-actions">';
+	if ( $links || $typed ) {
+		$out .= '<div class="ltef-actions">' . ( $typed ? '<a class="ltef-btn ltef-btn--sm" href="#menu">See the menu</a>' : '' );
 		foreach ( $links as $row ) {
 			$p = array_map( 'trim', explode( '|', $row, 2 ) );
 			if ( isset( $p[1] ) ) {
@@ -217,9 +219,9 @@ function ltef_enhanced_owner_panel( $place ) {
 	$post  = esc_url( admin_url( 'admin-post.php' ) );
 	if ( ! ltef_enhanced_on( $place ) ) {
 		$pending = ( isset( $_GET['ltef_upgrade'] ) && 'done' === sanitize_key( wp_unslash( $_GET['ltef_upgrade'] ) ) ) || ltef_enhanced_sub_live( $place ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$items   = '<ul class="ltef-enh-list"><li>Your photos, up to ' . LTEF_ENH_PHOTOS . '</li><li>Your story, in your words</li><li>Menu highlights and prices</li><li>Your full menu, as a PDF or photos</li><li>Booking, ordering and class links</li><li>The start of your story on your card in Explore</li></ul>';
-		$head    = '<h2>Upgrade to an Enhanced listing</h2><p><strong>' . esc_html( $price ) . ' a month.</strong> Adds a section to your page, after Tina’s take and labeled as yours:</p>' . $items
-			. '<p class="description">It never changes Tina’s take, the order of any list, or whether you’re in a guide. A basic listing stays free forever.</p>';
+		$items   = '<ul class="ltef-enh-list"><li>Your photos, up to ' . LTEF_ENH_PHOTOS . '</li><li>Your story, in your words</li><li>Menu highlights and prices</li><li>Your full menu, typed in so people and search engines can read it, or as a PDF or photos</li><li>Booking, ordering and class links</li><li>A spot in “From local owners” at the top of Explore, plus the start of your story on your card</li></ul>';
+		$head    = '<h2>Upgrade to an Enhanced listing</h2><p><strong>' . esc_html( $price ) . ' a month.</strong> Adds a section at the top of your page, labeled as yours:</p>' . $items
+			. '<p class="description">It never changes Tina’s take, where you fall in her lists, or whether you’re in a guide. A basic listing stays free forever.</p>';
 		if ( $pending ) {
 			return '<div class="ltef-panel ltef-enh-offer">' . $head . '<p><strong>Thanks! Stripe is confirming your payment.</strong> Enhanced switches on within a minute: <a href="' . esc_url( ltef_owner_admin_url( array( 'ltef_upgrade' => 'done' ) ) ) . '">refresh this page</a>. You won’t be charged twice.</p></div>';
 		}
@@ -259,7 +261,7 @@ function ltef_enhanced_owner_panel( $place ) {
 	foreach ( ltef_owner_enhanced_fields() as $key => $def ) {
 		list( $label, $type, $hint ) = $def;
 		$id    = 'ltef-enh-' . $place . '-' . $key;
-		$rows .= '<tr><th scope="row"><label for="' . esc_attr( $id ) . '">' . esc_html( $label ) . '</label></th><td><textarea class="large-text" id="' . esc_attr( $id ) . '" name="' . esc_attr( $key ) . '" rows="' . ( 'story' === $key ? 5 : 4 ) . '"' . ( 'textarea' === $type ? ' maxlength="' . (int) $def[3] . '"' : '' ) . ' aria-describedby="' . esc_attr( $id ) . '-h">' . esc_textarea( (string) ltef_meta( $place, $key ) ) . '</textarea><p class="description" id="' . esc_attr( $id ) . '-h">' . esc_html( $hint ) . '</p></td></tr>';
+		$rows .= '<tr><th scope="row"><label for="' . esc_attr( $id ) . '">' . esc_html( $label ) . '</label></th><td><textarea class="large-text" id="' . esc_attr( $id ) . '" name="' . esc_attr( $key ) . '" rows="' . ( 'menu_full' === $key ? 18 : ( 'story' === $key ? 5 : 4 ) ) . '"' . ( 'textarea' === $type ? ' maxlength="' . (int) $def[3] . '"' : '' ) . ' aria-describedby="' . esc_attr( $id ) . '-h">' . esc_textarea( (string) ltef_meta( $place, $key ) ) . '</textarea><p class="description" id="' . esc_attr( $id ) . '-h">' . esc_html( $hint ) . '</p></td></tr>';
 	}
 	$photos = ltef_owner_gallery( $place );
 	$grid   = '';

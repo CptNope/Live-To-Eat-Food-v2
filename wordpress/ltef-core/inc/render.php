@@ -347,7 +347,9 @@ function ltef_place_facts( $post_id ) {
 	$worth = $facts ? '<div class="facts-worth"><h3 class="h-s">Worth knowing</h3><ul class="facts-list">' . implode( '', array_map( function ( $f ) { return '<li>' . esc_html( $f ) . '</li>'; }, $facts ) ) . '</ul></div>' : '';
 	$web   = ltef_meta( $post_id, 'website' ) ? '<a class="ltef-btn ltef-btn--sm ltef-btn--alt" href="' . esc_url( ltef_meta( $post_id, 'website' ) ) . '" target="_blank" rel="noopener">Website<span class="vh"> (opens a new tab)</span></a>' : '';
 	$menu  = ltef_meta( $post_id, 'menu' ) ? '<a class="ltef-btn ltef-btn--sm ltef-btn--alt" href="' . esc_url( ltef_meta( $post_id, 'menu' ) ) . '" target="_blank" rel="noopener">Menu<span class="vh"> (opens a new tab)</span></a>' : '';
-	if ( '' === $menu && function_exists( 'ltef_owner_menu_files' ) && ltef_enhanced_on( $post_id ) && ltef_owner_menu_files( $post_id ) ) {
+	if ( function_exists( 'ltef_place_menu' ) && ltef_place_menu( $post_id ) ) {
+		$menu = '<a class="ltef-btn ltef-btn--sm ltef-btn--alt" href="#menu">Menu</a>';
+	} elseif ( '' === $menu && function_exists( 'ltef_owner_menu_files' ) && ltef_enhanced_on( $post_id ) && ltef_owner_menu_files( $post_id ) ) {
 		$menu = '<a class="ltef-btn ltef-btn--sm ltef-btn--alt" href="#full-menu">Menu</a>';
 	}
 	$book  = ltef_meta( $post_id, 'reserve' ) ? '<a class="ltef-btn ltef-btn--sm ltef-btn--alt" href="' . esc_url( ltef_meta( $post_id, 'reserve' ) ) . '" target="_blank" rel="noopener">Reserve<span class="vh"> a table (opens a new tab)</span></a>' : '';
