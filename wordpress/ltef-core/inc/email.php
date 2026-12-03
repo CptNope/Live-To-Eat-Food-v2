@@ -387,6 +387,10 @@ function ltef_email_page() {
 		echo ltef_supporter_crumbs_box(); // escaped there
 	}
 
+	if ( $b['key'] && function_exists( 'ltef_compose_box' ) ) {
+		echo ltef_compose_box(); // escaped there
+	}
+
 	echo '<h2>Check it works</h2>';
 	$err = get_option( 'ltef_brevo_mail_error' );
 	if ( $err ) {
