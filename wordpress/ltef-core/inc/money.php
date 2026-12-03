@@ -610,7 +610,7 @@ function ltef_money_tab_overview() {
 	printf( '<div class="ltef-money__tile"><span>Income</span><strong>%s</strong></div>', esc_html( ltef_money_fmt( $in ) ) );
 	printf( '<div class="ltef-money__tile"><span>Expenses</span><strong>%s</strong></div>', esc_html( ltef_money_fmt( $out ) ) );
 	printf( '<div class="ltef-money__tile ltef-money__tile--%s"><span>Profit</span><strong>%s</strong></div>', $in - $out >= 0 ? 'up' : 'down', esc_html( ltef_money_fmt( $in - $out ) ) );
-	echo '</div><p class="description">' . esc_html( $per[0] ) . ( $per[1] ? ', ' . esc_html( wp_date( 'M j', strtotime( $per[1] ) ) . ' to ' . wp_date( 'M j, Y', strtotime( $per[2] ) ) ) : '' ) . '.</p>';
+	echo '</div><p class="description">' . esc_html( $per[0] ) . ( $per[1] ? ', ' . esc_html( wp_date( 'M j', strtotime( $per[1] . ' 12:00' ) ) . ' to ' . wp_date( 'M j, Y', strtotime( $per[2] . ' 12:00' ) ) ) : '' ) . '.</p>';
 
 	// Where the money goes, all time.
 	echo '<h2>Where the money goes</h2><p class="description">All time. Money either of you spent is paid back first, oldest first. Then what’s left is divided.</p>';
@@ -723,7 +723,7 @@ function ltef_money_list( $type, $tab, $cols ) {
 	}
 	echo '<th><span class="screen-reader-text">Actions</span></th></tr></thead><tbody>';
 	foreach ( $rows as $e ) {
-		echo '<tr><td>' . esc_html( wp_date( 'M j, Y', strtotime( $e['date'] ) ) ) . '</td><td class="num">' . esc_html( ltef_money_fmt( $e['cents'] ) ) . '</td>';
+		echo '<tr><td>' . esc_html( wp_date( 'M j, Y', strtotime( $e['date'] . ' 12:00' ) ) ) . '</td><td class="num">' . esc_html( ltef_money_fmt( $e['cents'] ) ) . '</td>';
 		foreach ( array_keys( $cols ) as $k ) {
 			echo '<td>' . call_user_func( $k, $e ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput -- column callbacks escape
 		}
