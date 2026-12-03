@@ -279,3 +279,83 @@ function ltef_handle_reply_log() {
 	update_post_meta( $id, 'ltef_replies', $log );
 	$back( 'replied', 'Added to ' . get_the_title( $id ) . '.' );
 }
+
+/* ------------------------------------------------------------------ Send one email (Email page) */
+
+/**
+ * A plain "Send an email" box on Review queue → Email: to anyone, from any verified Brevo sender, through
+ * Brevo, so it's delivered from the site's authenticated domain and shows in Brevo's transactional logs.
+ * For messages that aren't a reply to a queue item (an approved claim, a follow-up). The last 30 are kept.
+ */
+function ltef_compose_box() {
+	$senders = ltef_reply_senders();
+	if ( ! $senders ) {
+		return '';
+	}
+	$me   = strtolower( wp_get_current_user()->user_email );
+	$pick = '';
+	$i    = 0;
+	foreach ( $senders as $email => $name ) {
+		$pick .= sprintf( '<option value="%s"%s>%s</option>', esc_attr( $email ), selected( $email === $me || ( 0 === $i && ! isset( $senders[ $me ] ) ), true, false ), esc_html( ( $name ? $name . ' ' : '' ) . '<' . $email . '>' ) );
+		++$i;
+	}
+	$log  = array_reverse( (array) get_option( 'ltef_compose_log', array() ) );
+	$list = '';
+	foreach ( array_slice( $log, 0, 8 ) as $l ) {
+		$list .= '<li>' . esc_html( wp_date( 'M j, g:ia', (int) $l['at'] ) . ' · to ' . $l['to'] . ' from ' . $l['from'] . ' · ' . $l['subject'] ) . '</li>';
+	}
+	return '<h2>Send an email</h2><p class="description">Goes out through Brevo from the address you pick, with your own copy. Their reply goes to that address.</p>'
+		. '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="ltef-reply__form" style="max-width:44em">'
+		. '<input type="hidden" name="action" value="ltef_compose">' . wp_nonce_field( 'ltef_compose', '_wpnonce', true, false )
+		. '<p><label for="ltef-cf">From</label><br><select id="ltef-cf" name="from">' . $pick . '</select></p>'
+		. '<p><label for="ltef-ct">To</label><br><input type="email" id="ltef-ct" name="to" class="large-text" required></p>'
+		. '<p><label for="ltef-cs">Subject</label><br><input type="text" id="ltef-cs" name="subject" class="large-text" required></p>'
+		. '<p><label for="ltef-cm">Message</label><br><textarea id="ltef-cm" name="message" rows="16" class="large-text" required></textarea></p>'
+		. '<p><button class="button button-primary">Send email</button></p></form>'
+		. ( $list ? '<p><strong>Recently sent from here</strong></p><ul>' . $list . '</ul>' : '' );
+}
+
+add_action(
+	'admin_post_ltef_compose',
+	function () {
+		check_admin_referer( 'ltef_compose' );
+		if ( ! current_user_can( 'edit_others_posts' ) ) {
+			wp_die( 'Not allowed.' );
+		}
+		$from    = isset( $_POST['from'] ) ? strtolower( sanitize_email( wp_unslash( $_POST['from'] ) ) ) : '';
+		$to      = isset( $_POST['to'] ) ? sanitize_email( wp_unslash( $_POST['to'] ) ) : '';
+		$subject = isset( $_POST['subject'] ) ? sanitize_text_field( wp_unslash( $_POST['subject'] ) ) : '';
+		$message = isset( $_POST['message'] ) ? sanitize_textarea_field( wp_unslash( $_POST['message'] ) ) : '';
+		$senders = ltef_reply_senders( true );
+		$back    = function ( $msg ) {
+			wp_safe_redirect( admin_url( 'admin.php?page=ltef-email&ltef_msg=' . rawurlencode( $msg ) . '#ltef-cf' ) );
+			exit;
+		};
+		if ( ! is_email( $to ) || '' === $subject || '' === trim( $message ) ) {
+			$back( 'Not sent: it needs an email address, a subject and a message.' );
+		}
+		if ( ! isset( $senders[ $from ] ) ) {
+			$back( 'Not sent: ' . $from . ' isn’t a verified sender in Brevo.' );
+		}
+		$payload = array(
+			'sender'      => array( 'name' => $senders[ $from ], 'email' => $from ),
+			'to'          => array( array( 'email' => $to ) ),
+			'replyTo'     => array( 'email' => $from, 'name' => $senders[ $from ] ),
+			'subject'     => $subject,
+			'textContent' => $message,
+			'htmlContent' => ltef_mail_text_to_html( $message ),
+			'tags'        => array( 'site-email' ),
+		);
+		if ( strtolower( $to ) !== $from ) {
+			$payload['bcc'] = array( array( 'email' => $from ) );
+		}
+		$res = ltef_brevo_api( 'POST', 'smtp/email', $payload );
+		if ( is_wp_error( $res ) || ! in_array( $res[0], array( 200, 201, 202 ), true ) ) {
+			$back( 'Not sent. ' . ltef_brevo_error( $res ) );
+		}
+		$log   = array_values( array_filter( (array) get_option( 'ltef_compose_log', array() ), 'is_array' ) );
+		$log[] = array( 'at' => time(), 'from' => $from, 'to' => $to, 'subject' => $subject, 'by' => get_current_user_id(), 'id' => $res[1]['messageId'] ?? '' );
+		update_option( 'ltef_compose_log', array_slice( $log, -30 ), false );
+		$back( 'Sent to ' . $to . ' from ' . $from . ' through Brevo. You got a copy.' );
+	}
+);
