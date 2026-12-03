@@ -37,7 +37,7 @@
 <p>Tina’s take, her videos and her verdict stay hers. Claiming is free and never buys a visit, a verdict or a better spot in a list. Want your photos, your story, menu highlights and booking links on your page too? Once you’re approved, you can upgrade to an Enhanced listing for [ltef_price key="enhanced_price"] a month from your listing.</p>
 <!-- /wp:paragraph -->
 <!-- wp:paragraph {"className":"is-style-meta"} -->
-<p class="is-style-meta">To confirm it’s you, Tina calls the number on your listing. Then we email you a link to set up your login, which opens only your own listing.</p>
+<p class="is-style-meta">To confirm it’s you, Tina calls the number on your listing. Then we email you a link to set up your login, which opens only your own listing. Haven’t heard back, or have a question? Email <a href="mailto:tina@livetoeatfoodie.com">tina@livetoeatfoodie.com</a>.</p>
 <!-- /wp:paragraph --></div>
 <!-- /wp:group -->
 <!-- wp:ltef/submit-form {"form":"claim"} /--></div>

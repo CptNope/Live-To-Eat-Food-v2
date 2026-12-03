@@ -83,7 +83,13 @@ function ltef_owner_welcome( $user_id, $is_new ) {
 	}
 	$names  = implode( ', ', wp_list_pluck( $places, 'post_title' ) );
 	$signin = wp_login_url( ltef_owner_admin_url() );
-	$lines  = array( 'Tina approved your claim. You can now keep ' . $names . ' up to date on Live to Eat Food: phone, website, menu link, hours, a short note from you and announcements.', '' );
+	$lines  = array( 'Tina approved your claim, and your listing is live on Live to Eat Food:' );
+	foreach ( $places as $p ) {
+		$lines[] = html_entity_decode( get_the_title( $p ), ENT_QUOTES, 'UTF-8' ) . ': ' . get_permalink( $p );
+	}
+	$lines[] = '';
+	$lines[] = 'You can keep it up to date yourself: phone, website, menu link, hours, a short note from you and announcements.';
+	$lines[] = '';
 	if ( $is_new ) {
 		$key = get_password_reset_key( $user );
 		if ( is_wp_error( $key ) ) {
@@ -101,7 +107,15 @@ function ltef_owner_welcome( $user_id, $is_new ) {
 	$lines[] = '';
 	$lines[] = 'Your login opens only your own listing, and changes go live right away. Tina’s take, her videos and her verdict are hers, so they aren’t part of it.';
 	$lines[] = 'Link run out or password forgotten? Use “Lost your password?” on the sign-in page: ' . wp_lostpassword_url( ltef_owner_admin_url() );
-	return wp_mail( $user->user_email, $is_new ? 'Set up your Live to Eat Food login' : 'You can now update ' . $names, implode( "\n", $lines ) );
+	$lines[] = '';
+	$lines[] = 'Questions? Reply to this email or write to tina@livetoeatfoodie.com.';
+	$names   = html_entity_decode( $names, ENT_QUOTES, 'UTF-8' );
+	return wp_mail(
+		$user->user_email,
+		$is_new ? 'Your listing is live: ' . $names : 'You can now update ' . $names,
+		implode( "\n", $lines ),
+		array( 'Reply-To: Tina at Live to Eat Food <tina@livetoeatfoodie.com>' )
+	);
 }
 
 /** Gives an owner email a login and tells them. Returns a short note for Tina. */

@@ -16,6 +16,10 @@ $u = function ( $p ) {
 <p><strong>Every pick is a real meal Tina ate.</strong> When a restaurant hosts her, the page says so. Ads and paid listings always say so too.</p>
 <!-- /wp:paragraph -->
 
+<!-- wp:paragraph {"className":"ltef-contact"} -->
+<p class="ltef-contact"><strong>Questions, or something about your listing?</strong> Email Tina at <a href="mailto:tina@livetoeatfoodie.com">tina@livetoeatfoodie.com</a>.</p>
+<!-- /wp:paragraph -->
+
 <!-- wp:paragraph {"className":"ltef-credit"} -->
 <p class="ltef-credit">Site designed and built by <a href="https://jeremyanderson.tech" target="_blank" rel="noreferrer noopener">Jeremy Anderson Tech</a>, a Live to Eat Food partner.</p>
 <!-- /wp:paragraph -->
@@ -34,6 +38,7 @@ $u = function ( $p ) {
 <!-- wp:navigation-link {"label":"For businesses","url":"<?php echo $u( '/for-restaurants/' ); ?>","kind":"custom"} /-->
 <!-- wp:navigation-link {"label":"Work with Tina","url":"<?php echo $u( '/work-with-tina/' ); ?>","kind":"custom"} /-->
 <!-- wp:navigation-link {"label":"About Tina","url":"<?php echo $u( '/tina/' ); ?>","kind":"custom"} /-->
+<!-- wp:navigation-link {"label":"Contact","url":"<?php echo $u( '/work-with-tina/' ); ?>#contact","kind":"custom"} /-->
 <!-- wp:navigation-link {"label":"Monthly Crumbs","url":"<?php echo $u( '/crumbs/' ); ?>","kind":"custom"} /-->
 <!-- wp:navigation-link {"label":"Send something in","url":"<?php echo $u( '/submit/' ); ?>","kind":"custom"} /-->
 <!-- /wp:navigation --></footer>

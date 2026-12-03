@@ -909,6 +909,8 @@ body { background: var(--lemon); }
 .ltef-footer .wp-block-navigation-item__content { display: inline-flex; align-items: center; min-height: 44px; color: var(--basil); font: 700 15px var(--font-interface); text-decoration: underline; text-underline-offset: .2em; }
 .ltef-footer .ltef-credit { font-size: 14px; color: var(--olive); }
 .ltef-footer .ltef-credit a { color: var(--basil); }
+.ltef-footer .ltef-contact { font-size: 15px; }
+.ltef-footer .ltef-contact a { color: var(--basil); font-weight: 700; }
 .ltef-footer .ltef-legal { gap: 0 18px; margin-top: 4px; }
 .ltef-footer .ltef-legal .wp-block-navigation-item__content { min-height: 36px; font: 600 14px var(--font-interface); color: var(--olive); }
 .ltef-policy h2 { font-size: clamp(1.625rem, 3vw, 2.25rem); line-height: 1.08; margin: 52px 0 14px; }
