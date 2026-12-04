@@ -236,6 +236,75 @@ function ltef_money_summary() {
 	return $r;
 }
 
+/**
+ * Money a partner spent personally that hasn't actually come back to them yet, any month.
+ * Payouts marked "Paying back money spent" settle it, oldest expense first.
+ *
+ * @return array{items:array,total:array,all:int,by_id:array}
+ */
+function ltef_money_outstanding() {
+	$names = ltef_money_partner_names();
+	$paid  = array_fill_keys( array_keys( $names ), 0 );
+	foreach ( ltef_money_entries( 'ltef_payout' ) as $p ) {
+		if ( isset( $paid[ $p['who'] ] ) && 'share' !== $p['kind'] ) {
+			$paid[ $p['who'] ] += $p['cents'];
+		}
+	}
+	$out = array( 'items' => array(), 'total' => array_fill_keys( array_keys( $names ), 0 ), 'all' => 0, 'by_id' => array() );
+	foreach ( ltef_money_entries( 'ltef_expense' ) as $e ) { // oldest first
+		if ( ! isset( $paid[ $e['paid_by'] ] ) || 'no' === $e['payback'] ) {
+			continue;
+		}
+		$covered            = min( $paid[ $e['paid_by'] ], $e['cents'] );
+		$paid[ $e['paid_by'] ] -= $covered;
+		$left               = $e['cents'] - $covered;
+		$out['by_id'][ $e['id'] ] = $left;
+		if ( $left > 0 ) {
+			$e['left']        = $left;
+			$out['items'][]   = $e;
+			$out['total'][ $e['paid_by'] ] += $left;
+			$out['all']      += $left;
+		}
+	}
+	return $out;
+}
+
+/** The "Not paid back yet" list: every personal expense still owed, whatever month it's from. */
+function ltef_money_outstanding_box() {
+	$o     = ltef_money_outstanding();
+	$names = ltef_money_partner_names();
+	echo '<h2 id="owed">Not paid back yet</h2>';
+	if ( ! $o['items'] ) {
+		echo '<p class="ltef-money__empty">Nothing. Everything either of you paid for has been paid back.</p>';
+		return;
+	}
+	echo '<p class="description">Money either of you paid personally that hasn’t been paid back to you yet, from any month. When you’re paid back, record it with the button and it comes off this list.</p>';
+	echo '<div class="ltef-money__scroll"><table class="widefat striped ltef-money__owed"><thead><tr><th>Date</th><th>For</th><th>Where</th><th>Who paid</th><th class="num">Owed</th></tr></thead><tbody>';
+	foreach ( $o['items'] as $e ) {
+		printf(
+			'<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td class="num">%s%s</td></tr>',
+			esc_html( wp_date( 'M j, Y', strtotime( $e['date'] . ' 12:00' ) ) ),
+			ltef_money_col_category( $e ), // phpcs:ignore WordPress.Security.EscapeOutput -- escapes
+			ltef_money_col_party( $e ), // phpcs:ignore WordPress.Security.EscapeOutput -- escapes
+			esc_html( $names[ $e['paid_by'] ] ),
+			esc_html( ltef_money_fmt( $e['left'] ) ),
+			$e['left'] < $e['cents'] ? ' <span class="description">of ' . esc_html( ltef_money_fmt( $e['cents'] ) ) . '</span>' : ''
+		);
+	}
+	echo '</tbody><tfoot>';
+	foreach ( $names as $k => $n ) {
+		if ( $o['total'][ $k ] ) {
+			printf(
+				'<tr class="is-total"><th colspan="4">Total owed to %s</th><td class="num">%s <a class="button button-small" href="%s">Record a payback</a></td></tr>',
+				esc_html( $n ),
+				esc_html( ltef_money_fmt( $o['total'][ $k ] ) ),
+				esc_url( admin_url( 'admin.php?page=ltef-money&tab=payouts&who=' . rawurlencode( $k ) . '&amount=' . number_format( $o['total'][ $k ] / 100, 2, '.', '' ) ) )
+			);
+		}
+	}
+	echo '</tfoot></table></div>';
+}
+
 /** Income and expenses per month for the last $n months, oldest first. */
 function ltef_money_monthly( $n = 12 ) {
 	$months = array();
@@ -610,7 +679,11 @@ function ltef_money_tab_overview() {
 	printf( '<div class="ltef-money__tile"><span>Income</span><strong>%s</strong></div>', esc_html( ltef_money_fmt( $in ) ) );
 	printf( '<div class="ltef-money__tile"><span>Expenses</span><strong>%s</strong></div>', esc_html( ltef_money_fmt( $out ) ) );
 	printf( '<div class="ltef-money__tile ltef-money__tile--%s"><span>Profit</span><strong>%s</strong></div>', $in - $out >= 0 ? 'up' : 'down', esc_html( ltef_money_fmt( $in - $out ) ) );
+	$owed = ltef_money_outstanding()['all'];
+	printf( '<a class="ltef-money__tile ltef-money__tile--owed%s" href="#owed"><span>Not paid back yet <em>(any month)</em></span><strong>%s</strong></a>', $owed ? ' is-owed' : '', esc_html( ltef_money_fmt( $owed ) ) );
 	echo '</div><p class="description">' . esc_html( $per[0] ) . ( $per[1] ? ', ' . esc_html( wp_date( 'M j', strtotime( $per[1] . ' 12:00' ) ) . ' to ' . wp_date( 'M j, Y', strtotime( $per[2] . ' 12:00' ) ) ) : '' ) . '.</p>';
+
+	ltef_money_outstanding_box();
 
 	// Where the money goes, all time.
 	echo '<h2>Where the money goes</h2><p class="description">All time. Money either of you spent is paid back first, oldest first. Then what’s left is divided.</p>';
@@ -648,7 +721,7 @@ function ltef_money_tab_overview() {
 	foreach ( $names as $k => $n ) {
 		echo '<div class="ltef-money__person"><h3>' . esc_html( $n ) . '</h3><dl>';
 		printf( '<dt>Spent personally</dt><dd>%s</dd>', esc_html( ltef_money_fmt( $sum['personal_paid'][ $k ] ) ) );
-		printf( '<dt>Still to be paid back</dt><dd>%s</dd>', esc_html( ltef_money_fmt( $sum['still_owed'][ $k ] ) ) );
+		printf( '<dt>Not covered by income yet</dt><dd>%s</dd>', esc_html( ltef_money_fmt( $sum['still_owed'][ $k ] ) ) );
 		printf( '<dt>Earned so far (paybacks + share)</dt><dd>%s</dd>', esc_html( ltef_money_fmt( $sum['entitled'][ $k ] ) ) );
 		printf( '<dt>Already paid out</dt><dd>%s</dd>', esc_html( ltef_money_fmt( $sum['paid_out'][ $k ] ) ) );
 		printf( '<dt class="is-due">Due now</dt><dd class="is-due">%s</dd>', esc_html( ltef_money_fmt( $sum['due'][ $k ] ) ) );
@@ -788,7 +861,9 @@ function ltef_money_tab_expenses() {
 	if ( $e ) {
 		echo ' <a class="button" href="' . esc_url( admin_url( 'admin.php?page=ltef-money&tab=expenses' ) ) . '">Cancel</a>';
 	}
-	echo '</form><p class="description">“Who paid” matters: money one of you paid personally is paid back before profit is divided. Pick “The business” once there’s a business account or card.</p><h2>All expenses</h2>';
+	echo '</form><p class="description">“Who paid” matters: money one of you paid personally is paid back before profit is divided. Pick “The business” once there’s a business account or card.</p>';
+	ltef_money_outstanding_box();
+	echo '<h2>All expenses</h2>';
 	ltef_money_list(
 		'ltef_expense',
 		'expenses',
@@ -796,6 +871,7 @@ function ltef_money_tab_expenses() {
 			'ltef_money_col_category' => 'For',
 			'ltef_money_col_party'    => 'Where',
 			'ltef_money_col_paid_by'  => 'Who paid',
+			'ltef_money_col_owed'     => 'Paid back?',
 			'ltef_money_col_receipt'  => 'Receipt',
 			'ltef_money_col_note'     => 'Note',
 		)
@@ -817,8 +893,10 @@ function ltef_money_tab_payouts() {
 	}
 	echo '<div class="ltef-money__fields">';
 	printf( '<p><label for="ltef-date">Date</label><input type="date" id="ltef-date" name="date" value="%s" required></p>', esc_attr( $e ? $e['date'] : wp_date( 'Y-m-d' ) ) );
-	printf( '<p><label for="ltef-amount">Amount</label><input type="text" inputmode="decimal" id="ltef-amount" name="amount" value="%s" required></p>', esc_attr( $e ? number_format( $e['cents'] / 100, 2, '.', '' ) : '' ) );
-	echo '<p><label for="ltef-who">Paid to</label>' . ltef_money_select( 'who', $names, $e ? $e['who'] : key( $names ) ) . '</p>'; // phpcs:ignore
+	$pre_amt = isset( $_GET['amount'] ) ? sanitize_text_field( wp_unslash( $_GET['amount'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- prefill only
+	$pre_who = isset( $_GET['who'] ) && isset( $names[ sanitize_key( $_GET['who'] ) ] ) ? sanitize_key( $_GET['who'] ) : key( $names ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	printf( '<p><label for="ltef-amount">Amount</label><input type="text" inputmode="decimal" id="ltef-amount" name="amount" value="%s" required></p>', esc_attr( $e ? number_format( $e['cents'] / 100, 2, '.', '' ) : $pre_amt ) );
+	echo '<p><label for="ltef-who">Paid to</label>' . ltef_money_select( 'who', $names, $e ? $e['who'] : $pre_who ) . '</p>'; // phpcs:ignore
 	echo '<p><label for="ltef-kind">For</label>' . ltef_money_select( 'kind', array( 'payback' => 'Paying back money spent', 'share' => 'Profit share' ), $e ? $e['kind'] : 'payback' ) . '</p>'; // phpcs:ignore
 	printf( '<p class="wide"><label for="ltef-note">Note</label><input type="text" id="ltef-note" name="note" value="%s"></p>', esc_attr( $e ? $e['note'] : '' ) );
 	echo '</div>';
@@ -880,6 +958,17 @@ function ltef_money_col_paid_by( $e ) {
 	}
 	return esc_html( $names[ $e['paid_by'] ] ) . ( 'no' === $e['payback'] ? ' <span class="description">(gift)</span>' : '' );
 }
+function ltef_money_col_owed( $e ) {
+	static $by = null;
+	if ( null === $by ) {
+		$by = ltef_money_outstanding()['by_id'];
+	}
+	if ( ! isset( $by[ $e['id'] ] ) ) {
+		return '<span class="description">—</span>';
+	}
+	return $by[ $e['id'] ] > 0 ? '<strong class="ltef-money__owed-tag">Owed ' . esc_html( ltef_money_fmt( $by[ $e['id'] ] ) ) . '</strong>' : 'Paid back';
+}
+
 function ltef_money_col_receipt( $e ) {
 	if ( ! $e['receipt'] ) {
 		return '<span class="description">None</span>';
@@ -907,6 +996,14 @@ function ltef_money_styles() {
 		.ltef-money__tile strong { font-size: 26px; line-height: 1.2; font-variant-numeric: tabular-nums; }
 		.ltef-money__tile--up strong { color: #1a6b3c; }
 		.ltef-money__tile--down strong { color: #b32d2e; }
+		a.ltef-money__tile { text-decoration: none; color: inherit; }
+		a.ltef-money__tile:hover, a.ltef-money__tile:focus { border-color: #2271b1; }
+		.ltef-money__tile span em { font-style: normal; color: #646970; }
+		.ltef-money__tile--owed.is-owed strong { color: #b26200; }
+		.ltef-money__owed { max-width: 900px; }
+		.ltef-money__owed tfoot .is-total th, .ltef-money__owed tfoot .is-total td { font-weight: 600; border-top: 1px solid #c3c4c7; }
+		.ltef-money__owed tfoot .button-small { margin-left: 10px; vertical-align: middle; }
+		.ltef-money__owed-tag { color: #b26200; }
 		.ltef-money__flow { max-width: 560px; }
 		.ltef-money__flow th { font-weight: 400; }
 		.ltef-money__flow td, .ltef-money .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
