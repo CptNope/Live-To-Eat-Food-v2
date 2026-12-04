@@ -627,6 +627,7 @@ function ltef_ad_spot( $spot, $context_line = '' ) {
 	$policy = home_url( '/editorial-policy/#paid-ads' );
 	$ad     = ltef_running_ad( $spot );
 	if ( $ad ) {
+		$kind = '' === $kind ? ' ltef-slot--sold' : $kind; // home and guide: logo | words | button
 		$logo = has_post_thumbnail( $ad->ID ) ? get_the_post_thumbnail( $ad->ID, 'medium', array( 'alt' => get_the_title( $ad->ID ) . ' logo' ) ) : esc_html( get_the_title( $ad->ID ) );
 		$cta  = ltef_meta( $ad->ID, 'cta' ) ? ltef_meta( $ad->ID, 'cta' ) : 'Visit ' . get_the_title( $ad->ID );
 		$head = ltef_label( 'sponsored', 'Paid ad' );
