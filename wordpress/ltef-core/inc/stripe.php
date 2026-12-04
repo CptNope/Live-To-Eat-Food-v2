@@ -672,15 +672,20 @@ function ltef_payments_page() {
 	$hooked = ! empty( $s['hooks'][ $mode ]['secret'] );
 	if ( $s['key'] ) {
 		echo '<p><strong>Stripe:</strong> ' . ( 'live' === $mode ? '<span class="ltef-chip ltef-chip--live">Live mode</span> Real cards are charged.' : '<span class="ltef-chip ltef-chip--test">Test mode</span> Only Stripe’s test cards work.' ) . ' Key ends in ' . esc_html( substr( $s['key'], -4 ) ) . '. ' . ( $hooked ? 'Stripe reports payments back to the site.' : '<strong>Not connected yet:</strong> press Save to finish.' ) . ' Card payments on the paid forms are <strong>' . ( ltef_stripe_on() ? 'on' : 'off' ) . '</strong>.</p>';
-		$acct = get_transient( 'ltef_stripe_acct_' . $mode );
-		if ( false === $acct ) {
-			$a    = ltef_stripe_api( 'GET', 'account' );
-			$acct = is_wp_error( $a ) ? array() : array(
-				'name'  => (string) ( $a['business_profile']['name'] ?? ( $a['settings']['dashboard']['display_name'] ?? '' ) ),
-				'email' => (string) ( $a['email'] ?? '' ),
-				'id'    => (string) ( $a['id'] ?? '' ),
-			);
-			set_transient( 'ltef_stripe_acct_' . $mode, $acct, DAY_IN_SECONDS );
+		$acct = get_transient( 'ltef_stripe_acct2_' . $mode );
+		if ( ! is_array( $acct ) || empty( $acct['id'] ) ) {
+			$a = ltef_stripe_api( 'GET', 'account' );
+			if ( is_wp_error( $a ) ) {
+				echo '<p class="description">Couldn’t read which Stripe account this is: ' . esc_html( $a->get_error_message() ) . '</p>';
+				$acct = array();
+			} else {
+				$acct = array(
+					'name'  => (string) ( $a['business_profile']['name'] ?? ( $a['settings']['dashboard']['display_name'] ?? '' ) ),
+					'email' => (string) ( $a['email'] ?? '' ),
+					'id'    => (string) ( $a['id'] ?? '' ),
+				);
+				set_transient( 'ltef_stripe_acct2_' . $mode, $acct, DAY_IN_SECONDS );
+			}
 		}
 		if ( ! empty( $acct['id'] ) ) {
 			echo '<p class="description">Stripe account: <strong>' . esc_html( $acct['name'] ? $acct['name'] : 'No business name set' ) . '</strong>' . ( $acct['email'] ? ', signed in to Stripe as ' . esc_html( $acct['email'] ) : '' ) . ' (' . esc_html( $acct['id'] ) . ').</p>';
