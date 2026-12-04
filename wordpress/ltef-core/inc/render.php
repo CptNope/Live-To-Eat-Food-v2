@@ -564,6 +564,14 @@ function ltef_woopon_ticket( $post_id ) {
 
 /** The running ad for a spot, if one is sold and in its dates. */
 function ltef_running_ad( $spot ) {
+	// Editors can see an unpublished ad in its spot first: ?ltef_ad_preview=ID (the ad's "Preview it" link).
+	$pv = isset( $_GET['ltef_ad_preview'] ) ? absint( $_GET['ltef_ad_preview'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only preview for editors
+	if ( $pv && current_user_can( 'edit_post', $pv ) && 'ltef_ad' === get_post_type( $pv ) && ltef_meta( $pv, 'spot' ) === $spot ) {
+		if ( ! headers_sent() ) {
+			nocache_headers();
+		}
+		return get_post( $pv );
+	}
 	$today = ltef_today();
 	$ads   = get_posts(
 		array(
@@ -1222,3 +1230,26 @@ function ltef_site_nav_html() {
 		. '<details class="site-drawer" data-ltef-menu><summary><span class="burger" aria-hidden="true"><i></i><i></i><i></i></span>Menu</summary>'
 		. '<nav class="drawer-panel" aria-label="All pages">' . $drawer . '<a class="ltef-btn site-drawer-cta" href="' . $crumbs . '">Get Monthly Crumbs</a></nav></details>';
 }
+
+/* An ad's edit screen links to its spot with the ad showing, before it's paid or published. */
+add_action(
+	'post_submitbox_misc_actions',
+	function ( $post ) {
+		if ( 'ltef_ad' !== $post->post_type || 'auto-draft' === $post->post_status ) {
+			return;
+		}
+		$spot  = (string) ltef_meta( $post->ID, 'spot' );
+		$place = (int) ltef_meta( $post->ID, 'place' );
+		$where = array(
+			'home'  => home_url( '/' ),
+			'feed'  => home_url( '/explore/' ),
+			'rail'  => $place ? get_permalink( $place ) : home_url( '/explore/' ),
+			'guide' => home_url( '/shrewsbury-st/' ),
+		);
+		if ( ! isset( $where[ $spot ] ) ) {
+			return;
+		}
+		$url = add_query_arg( 'ltef_ad_preview', $post->ID, $where[ $spot ] );
+		echo '<div class="misc-pub-section"><a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">Preview it in its spot</a><br><span class="description">Only you see it there until it’s published and in its dates.</span></div>';
+	}
+);
