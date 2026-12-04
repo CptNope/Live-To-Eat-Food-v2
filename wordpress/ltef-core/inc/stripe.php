@@ -291,7 +291,7 @@ function ltef_stripe_email_link( $to, $label, $cents, $url, $approved, $monthly 
 	$body = ( $approved ? "Good news: Tina approved it.\n\n" : '' )
 		. 'What it’s for: ' . $label . "\nAmount: " . ltef_money( $cents / 100 ) . ( $monthly ? ' a month' : '' ) . "\n\n" . ( $monthly ? 'Start it securely with Stripe here:' : 'Pay securely with Stripe here:' ) . "\n" . $url
 		. "\n\n" . ( $approved ? 'It goes up on the site as soon as it’s paid. ' : '' )
-		. ( $monthly ? "It renews each month on the same card until you cancel. To cancel, just reply to this email.\n\nStripe emails a receipt each month." : 'Stripe emails a receipt.' )
+		. ( $monthly ? "It renews each month on the same card until you cancel. Once it starts, we’ll email you a private link to cancel or change your card any time, or you can just reply to this email.\n\nStripe emails a receipt each month." : 'Stripe emails a receipt.' )
 		. "\n\nQuestions? Just reply to this email.\n\nLive to Eat Food";
 	return wp_mail( $to, ( $approved ? 'Approved: ' : 'Payment for ' ) . $label, $body, array( 'Reply-To: ' . ltef_brevo()['from_email'] ) );
 }
@@ -473,6 +473,13 @@ function ltef_stripe_link_paid( $session ) {
 		if ( ! empty( $session['subscription'] ) ) {
 			update_post_meta( $r, 'ltef_sub_id', (string) $session['subscription'] );
 		}
+		if ( ! empty( $session['customer'] ) && is_string( $session['customer'] ) ) {
+			update_post_meta( $r, 'ltef_customer', $session['customer'] );
+		}
+		if ( ! get_post_meta( $r, 'ltef_email', true ) && ! empty( $session['customer_details']['email'] ) ) {
+			update_post_meta( $r, 'ltef_email', sanitize_email( $session['customer_details']['email'] ) );
+		}
+		ltef_payreq_activate( $r );
 		return;
 	}
 	if ( $req ) {
@@ -599,6 +606,10 @@ add_action(
 					$msg = 'Stripe couldn’t make the link: ' . $link->get_error_message();
 				} else {
 					update_post_meta( $rid, 'ltef_monthly', $monthly ? 1 : 0 );
+					$ad_for = isset( $_POST['ad'] ) ? absint( $_POST['ad'] ) : 0;
+					if ( $ad_for && 'ltef_ad' === get_post_type( $ad_for ) ) {
+						update_post_meta( $rid, 'ltef_ad_id', $ad_for );
+					}
 					foreach ( array( 'ltef_cents' => $cents, 'ltef_email' => $email, 'ltef_party' => $who, 'ltef_source' => $src, 'ltef_link_id' => $link['id'], 'ltef_link' => $link['url'], 'ltef_status' => 'sent', 'ltef_mode' => ltef_stripe_mode() ) as $k => $val ) {
 						update_post_meta( $rid, $k, $val );
 					}
@@ -686,6 +697,7 @@ function ltef_payments_page() {
 			. '<tr><th scope="row"><label for="ltef-pe">Their email</label></th><td><input type="email" id="ltef-pe" name="email" class="regular-text" placeholder="Leave blank to copy the link yourself"></td></tr>'
 			. '<tr><th scope="row"><label for="ltef-pf">What it’s for</label></th><td><input type="text" id="ltef-pf" name="what" class="regular-text" required placeholder="Monthly Crumbs ad, December"><p class="description">They see this on Stripe’s page and their receipt.</p></td></tr>'
 			. '<tr><th scope="row"><label for="ltef-pa">Amount</label></th><td>$ <input type="text" id="ltef-pa" name="amount" class="small-text" required inputmode="decimal" placeholder="150"></td></tr>'
+			. ltef_payreq_ad_row()
 			. '<tr><th scope="row">Repeats</th><td><label><input type="checkbox" name="monthly" value="1"> Charge this every month until it’s stopped</label><p class="description">For a monthly ad or sponsorship. Their card is charged each month; stop it any time from the list below.</p></td></tr>'
 			. '<tr><th scope="row"><label for="ltef-ps">In Money as</label></th><td><select id="ltef-ps" name="source">' . $opts . '</select></td></tr>'
 			. '</table>';
@@ -719,6 +731,9 @@ function ltef_payments_page() {
 			$label = array( 'sent' => 'Link sent', 'paid' => 'Paid', 'canceled' => 'Canceled', 'active' => 'Monthly, active', 'ended' => 'Monthly, ended', 'past_due' => 'Monthly, card failed (Stripe is retrying)' )[ $st ] ?? $st;
 			if ( 'active' === $st && $end ) {
 				$label .= $stops ? ' · ends ' . wp_date( 'M j', $end ) : ' · next charge ' . wp_date( 'M j', $end );
+			}
+			if ( $monthly && in_array( $st, array( 'active', 'past_due' ), true ) ) {
+				$cancel .= ' <a href="' . esc_url( ltef_payreq_manage_url( $r->ID ) ) . '" target="_blank" rel="noopener" title="The private link they got by email to cancel or change their card">Their manage link</a>';
 			}
 			printf( '<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s %s</td></tr>', esc_html( get_the_date( 'M j', $r ) ), esc_html( $r->post_title ), esc_html( ltef_money( (int) get_post_meta( $r->ID, 'ltef_cents', true ) / 100 ) . ( $monthly ? ' a month' : '' ) ), esc_html( $label ), 'sent' === $st ? '<a href="' . esc_url( get_post_meta( $r->ID, 'ltef_link', true ) ) . '" target="_blank" rel="noopener">Pay link</a>' : '', $cancel ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
@@ -754,6 +769,9 @@ function ltef_payreq_sync( $rid, $sub ) {
 	if ( ! empty( $sub['id'] ) ) {
 		update_post_meta( $rid, 'ltef_sub_id', (string) $sub['id'] );
 	}
+	if ( ! empty( $sub['customer'] ) && is_string( $sub['customer'] ) ) {
+		update_post_meta( $rid, 'ltef_customer', $sub['customer'] );
+	}
 	if ( $end ) {
 		update_post_meta( $rid, 'ltef_period_end', $end );
 	}
@@ -765,6 +783,7 @@ function ltef_payreq_sync( $rid, $sub ) {
 	} elseif ( in_array( $status, array( 'active', 'trialing' ), true ) ) {
 		update_post_meta( $rid, 'ltef_status', 'active' );
 	}
+	ltef_payreq_ad_sync( $rid );
 }
 
 add_action(
@@ -785,8 +804,12 @@ add_action(
 				ltef_stripe_log_payment( $cents, get_post_meta( $rid, 'ltef_source', true ), get_post_meta( $rid, 'ltef_party', true ), get_post_field( 'post_title', $rid ) . ' (' . wp_date( 'M Y' ) . ')', $charge, 'invoice:' . ( $o['id'] ?? '' ) );
 			}
 			update_post_meta( $rid, 'ltef_last_paid', time() );
+			if ( ! empty( $o['customer'] ) && is_string( $o['customer'] ) ) {
+				update_post_meta( $rid, 'ltef_customer', $o['customer'] );
+			}
 			$s = $sub_id ? ltef_stripe_api( 'GET', 'subscriptions/' . rawurlencode( $sub_id ) ) : null;
 			ltef_payreq_sync( $rid, is_array( $s ) ? $s : array( 'id' => $sub_id, 'status' => 'active' ) );
+			ltef_payreq_activate( $rid );
 			return;
 		}
 		if ( in_array( $type, array( 'customer.subscription.updated', 'customer.subscription.deleted' ), true ) ) {
@@ -798,8 +821,173 @@ add_action(
 			ltef_payreq_sync( $rid, 'customer.subscription.deleted' === $type ? array_merge( $o, array( 'status' => 'canceled' ) ) : $o );
 			$to = ltef_setting( 'notify_email' );
 			if ( 'ended' !== $was && 'ended' === get_post_meta( $rid, 'ltef_status', true ) && $to ) {
-				wp_mail( $to, 'Monthly payment ended: ' . get_post_field( 'post_title', $rid ), 'The monthly payment for ' . get_post_field( 'post_title', $rid ) . ' has ended in Stripe, so nothing more will be charged. If it was an ad or a sponsorship, take it down on the site.' );
+				$ad = (int) get_post_meta( $rid, 'ltef_ad_id', true );
+				wp_mail( $to, 'Monthly payment ended: ' . get_post_field( 'post_title', $rid ), 'The monthly payment for ' . get_post_field( 'post_title', $rid ) . ' has ended in Stripe, so nothing more will be charged. ' . ( $ad ? 'Its ad (' . get_post_field( 'post_title', $ad ) . ') has been taken off the site.' : 'If it was an ad or a sponsorship, take it down on the site.' ) );
 			}
 		}
 	}
 );
+
+/* ------------------------------------------------------------------ Monthly: self-serve cancel, and the ad it pays for */
+
+/** The "For an ad" row on Send a pay link: ties a monthly payment to the ad it pays for. */
+function ltef_payreq_ad_row() {
+	$ads = get_posts( array( 'post_type' => 'ltef_ad', 'post_status' => array( 'draft', 'pending', 'publish', 'future' ), 'numberposts' => 40 ) );
+	if ( ! $ads ) {
+		return '';
+	}
+	$o = '<option value="0">Not for an ad</option>';
+	foreach ( $ads as $a ) {
+		$o .= '<option value="' . (int) $a->ID . '">' . esc_html( $a->post_title . ( 'publish' === $a->post_status ? '' : ' (not live yet)' ) ) . '</option>';
+	}
+	return '<tr><th scope="row"><label for="ltef-pad">For an ad</label></th><td><select id="ltef-pad" name="ad">' . $o . '</select><p class="description">Optional. The ad goes live when they pay, and comes down on its own when a monthly payment ends.</p></td></tr>';
+}
+
+/** Their private link to Stripe's page for this payment: cancel, change the card, see receipts. */
+function ltef_payreq_manage_url( $rid ) {
+	$key = (string) get_post_meta( $rid, 'ltef_manage_key', true );
+	if ( strlen( $key ) < 24 ) {
+		$key = wp_generate_password( 32, false, false );
+		update_post_meta( $rid, 'ltef_manage_key', $key );
+	}
+	return add_query_arg( array( 'action' => 'ltef_manage', 'k' => $key ), admin_url( 'admin-post.php' ) );
+}
+
+/** Stripe's customer portal for monthly pay links: cancel at the end of the paid month, card, receipts. */
+function ltef_payreq_portal_config( $fresh = false ) {
+	$saved = (array) get_option( 'ltef_stripe_portal_req', array() );
+	$mode  = ltef_stripe_mode();
+	if ( ! $fresh && ! empty( $saved[ $mode ] ) ) {
+		return $saved[ $mode ];
+	}
+	$c = ltef_stripe_api(
+		'POST',
+		'billing_portal/configurations',
+		array(
+			'business_profile'   => array(
+				'headline'             => 'Live to Eat Food: your monthly payment',
+				'privacy_policy_url'   => home_url( '/privacy-policy/' ),
+				'terms_of_service_url' => home_url( '/terms/' ),
+			),
+			'features'           => array(
+				'payment_method_update' => array( 'enabled' => true ),
+				'invoice_history'       => array( 'enabled' => true ),
+				'customer_update'       => array( 'enabled' => false ),
+				'subscription_cancel'   => array( 'enabled' => true, 'mode' => 'at_period_end' ),
+			),
+			'default_return_url' => home_url( '/' ),
+		)
+	);
+	if ( is_wp_error( $c ) || empty( $c['id'] ) ) {
+		return is_wp_error( $c ) ? $c : new WP_Error( 'portal', 'No portal configuration.' );
+	}
+	$saved[ $mode ] = $c['id'];
+	update_option( 'ltef_stripe_portal_req', $saved, false );
+	return $c['id'];
+}
+
+/* The private link: opens Stripe's page for their subscription. No login; the link itself is the key. */
+foreach ( array( 'admin_post_nopriv_ltef_manage', 'admin_post_ltef_manage' ) as $ltef_hook ) {
+	add_action(
+		$ltef_hook,
+		function () {
+			nocache_headers();
+			$key  = isset( $_GET['k'] ) ? preg_replace( '/[^A-Za-z0-9]/', '', (string) wp_unslash( $_GET['k'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the key is the credential
+			$sorry = 'This link isn’t working. Email tina@livetoeatfoodie.com and we’ll sort it out right away.';
+			$r    = strlen( $key ) >= 24 ? get_posts( array( 'post_type' => 'ltef_payreq', 'post_status' => 'private', 'numberposts' => 1, 'fields' => 'ids', 'meta_key' => 'ltef_manage_key', 'meta_value' => $key ) ) : array(); // phpcs:ignore WordPress.DB.SlowDBQuery
+			if ( ! $r ) {
+				wp_die( esc_html( $sorry ), 'Live to Eat Food', array( 'response' => 404 ) );
+			}
+			$rid = (int) $r[0];
+			$cus = (string) get_post_meta( $rid, 'ltef_customer', true );
+			$sub = (string) get_post_meta( $rid, 'ltef_sub_id', true );
+			if ( ! $cus && $sub ) {
+				$s   = ltef_stripe_api( 'GET', 'subscriptions/' . rawurlencode( $sub ) );
+				$cus = is_wp_error( $s ) ? '' : (string) ( $s['customer'] ?? '' );
+				if ( $cus ) {
+					update_post_meta( $rid, 'ltef_customer', $cus );
+				}
+			}
+			if ( ! $cus ) {
+				wp_die( esc_html( 'There’s nothing to manage yet: the first payment hasn’t gone through. ' . $sorry ), 'Live to Eat Food', array( 'response' => 409 ) );
+			}
+			$portal = null;
+			foreach ( array( false, true ) as $fresh ) {
+				$config = ltef_payreq_portal_config( $fresh );
+				$args   = array( 'customer' => $cus, 'return_url' => home_url( '/' ) );
+				if ( ! is_wp_error( $config ) ) {
+					$args['configuration'] = $config;
+				}
+				$portal = ltef_stripe_api( 'POST', 'billing_portal/sessions', $args );
+				if ( ! is_wp_error( $portal ) && ! empty( $portal['url'] ) ) {
+					break;
+				}
+			}
+			if ( is_wp_error( $portal ) || empty( $portal['url'] ) ) {
+				wp_die( esc_html( 'Stripe couldn’t open the page just now. Please try again in a minute, or email tina@livetoeatfoodie.com.' ), 'Live to Eat Food', array( 'response' => 502 ) );
+			}
+			wp_redirect( $portal['url'] ); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- Stripe's own page
+			exit;
+		}
+	);
+}
+
+/** First payment in: put the ad up (if one is tied to it) and send them their manage link. Once. */
+function ltef_payreq_activate( $rid ) {
+	if ( get_post_meta( $rid, 'ltef_activated', true ) ) {
+		return;
+	}
+	update_post_meta( $rid, 'ltef_activated', time() );
+	$ad = (int) get_post_meta( $rid, 'ltef_ad_id', true );
+	if ( $ad && 'ltef_ad' === get_post_type( $ad ) ) {
+		$start = (string) get_post_meta( $ad, 'ltef_start', true );
+		if ( ! $start || $start > ltef_today() ) {
+			update_post_meta( $ad, 'ltef_start', ltef_today() );
+		}
+		delete_post_meta( $ad, 'ltef_end' );
+		if ( 'publish' !== get_post_status( $ad ) ) {
+			wp_update_post( array( 'ID' => $ad, 'post_status' => 'publish' ) );
+		}
+		if ( function_exists( 'ltef_money_clear_page_cache' ) ) {
+			ltef_money_clear_page_cache();
+		}
+	}
+	$to = (string) get_post_meta( $rid, 'ltef_email', true );
+	if ( is_email( $to ) ) {
+		$label = get_post_field( 'post_title', $rid );
+		$body  = 'Thank you! Your first payment for ' . $label . ' went through' . ( $ad ? ', and your ad is now live on Live to Eat Food' : '' ) . ".\n\n"
+			. 'It renews each month on the same card until you cancel. To cancel, change your card or get your receipts any time, use your private link:' . "\n" . ltef_payreq_manage_url( $rid ) . "\n\n"
+			. 'If you cancel, it keeps running until the end of the month you’ve paid for, and nothing more is charged. Keep this email: anyone with the link can manage this payment.' . "\n\n"
+			. "Questions? Just reply to this email.\n\nLive to Eat Food";
+		wp_mail( $to, 'You’re all set: ' . $label, $body, array( 'Reply-To: Tina at Live to Eat Food <tina@livetoeatfoodie.com>' ) );
+	}
+	$notify = ltef_setting( 'notify_email' );
+	if ( $notify ) {
+		wp_mail( $notify, 'Monthly payment started: ' . get_post_field( 'post_title', $rid ), get_post_field( 'post_title', $rid ) . ' paid its first month' . ( $ad ? ', and its ad is now live on the site' : '' ) . '. It renews monthly until it’s stopped.' );
+	}
+}
+
+/** Keeps a tied ad in step with its payment: an end date when it's set to stop, taken down when it ends. */
+function ltef_payreq_ad_sync( $rid ) {
+	$ad = (int) get_post_meta( $rid, 'ltef_ad_id', true );
+	if ( ! $ad || 'ltef_ad' !== get_post_type( $ad ) || ! get_post_meta( $rid, 'ltef_activated', true ) ) {
+		return;
+	}
+	$st    = (string) get_post_meta( $rid, 'ltef_status', true );
+	$end   = (int) get_post_meta( $rid, 'ltef_period_end', true );
+	$stops = (bool) get_post_meta( $rid, 'ltef_cancel_at_end', true );
+	if ( 'ended' === $st ) {
+		if ( 'publish' === get_post_status( $ad ) ) {
+			wp_update_post( array( 'ID' => $ad, 'post_status' => 'draft' ) );
+		}
+	} elseif ( $stops && $end ) {
+		update_post_meta( $ad, 'ltef_end', wp_date( 'Y-m-d', $end - 60 ) ); // shows through the last paid day
+	} elseif ( in_array( $st, array( 'active', 'past_due' ), true ) ) {
+		delete_post_meta( $ad, 'ltef_end' );
+	} else {
+		return;
+	}
+	if ( function_exists( 'ltef_money_clear_page_cache' ) ) {
+		ltef_money_clear_page_cache();
+	}
+}
