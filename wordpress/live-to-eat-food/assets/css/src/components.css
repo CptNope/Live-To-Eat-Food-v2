@@ -213,3 +213,7 @@ textarea.ltef-input { min-height: 96px; padding: 12px 16px; border-radius: 18px;
 .memory-card__vids { margin: 0; padding-inline: 4px; font: 700 14px/1.4 var(--font-interface); color: var(--basil); }
 .facts-panel--closed .ltef-btn { margin-top: 4px; }
 .hide-if-empty:not(:has(.in-memory)) { display: none; }
+
+/* Home ad sits above Tina’s latest visits, kept clearly apart from her picks. */
+.home-ad { margin-block-end: 56px; }
+@media (max-width: 560px) { .home-ad { margin-block-end: 36px; } }
