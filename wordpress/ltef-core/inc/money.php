@@ -273,7 +273,7 @@ function ltef_money_outstanding() {
 function ltef_money_outstanding_box() {
 	$o     = ltef_money_outstanding();
 	$names = ltef_money_partner_names();
-	echo '<h2 id="owed">Not paid back yet</h2>';
+	echo '<h2 id="owed" style="margin-top:1em">Not paid back yet</h2>';
 	if ( ! $o['items'] ) {
 		echo '<p class="ltef-money__empty">Nothing. Everything either of you paid for has been paid back.</p>';
 		return;
@@ -677,13 +677,14 @@ function ltef_money_tab_overview() {
 
 	echo '<div class="ltef-money__tiles">';
 	printf( '<div class="ltef-money__tile"><span>Income</span><strong>%s</strong></div>', esc_html( ltef_money_fmt( $in ) ) );
-	printf( '<div class="ltef-money__tile"><span>Expenses</span><strong>%s</strong></div>', esc_html( ltef_money_fmt( $out ) ) );
-	printf( '<div class="ltef-money__tile ltef-money__tile--%s"><span>Profit</span><strong>%s</strong></div>', $in - $out >= 0 ? 'up' : 'down', esc_html( ltef_money_fmt( $in - $out ) ) );
 	$owed = ltef_money_outstanding()['all'];
-	printf( '<a class="ltef-money__tile ltef-money__tile--owed%s" href="#owed"><span>Not paid back yet <em>(any month)</em></span><strong>%s</strong></a>', $owed ? ' is-owed' : '', esc_html( ltef_money_fmt( $owed ) ) );
+	printf(
+		'<div class="ltef-money__tile"><span>Expenses</span><strong>%s</strong>%s</div>',
+		esc_html( ltef_money_fmt( $out ) ),
+		$owed ? '<a class="ltef-money__tile-sub" href="' . esc_url( admin_url( 'admin.php?page=ltef-money&tab=expenses#owed' ) ) . '">' . esc_html( ltef_money_fmt( $owed ) ) . ' not paid back yet (any month)</a>' : ''
+	);
+	printf( '<div class="ltef-money__tile ltef-money__tile--%s"><span>Profit</span><strong>%s</strong></div>', $in - $out >= 0 ? 'up' : 'down', esc_html( ltef_money_fmt( $in - $out ) ) );
 	echo '</div><p class="description">' . esc_html( $per[0] ) . ( $per[1] ? ', ' . esc_html( wp_date( 'M j', strtotime( $per[1] . ' 12:00' ) ) . ' to ' . wp_date( 'M j, Y', strtotime( $per[2] . ' 12:00' ) ) ) : '' ) . '.</p>';
-
-	ltef_money_outstanding_box();
 
 	// Where the money goes, all time.
 	echo '<h2>Where the money goes</h2><p class="description">All time. Money either of you spent is paid back first, oldest first. Then what’s left is divided.</p>';
@@ -842,6 +843,9 @@ function ltef_money_tab_income() {
 function ltef_money_tab_expenses() {
 	$e     = ltef_money_edit_entry( 'ltef_expense' );
 	$names = ltef_money_partner_names();
+	if ( ! $e ) {
+		ltef_money_outstanding_box();
+	}
 	echo '<h2>' . ( $e ? 'Edit expense' : 'Add an expense' ) . '</h2>';
 	ltef_money_form_open( 'expense', 'expenses', true );
 	if ( $e ) {
@@ -861,9 +865,7 @@ function ltef_money_tab_expenses() {
 	if ( $e ) {
 		echo ' <a class="button" href="' . esc_url( admin_url( 'admin.php?page=ltef-money&tab=expenses' ) ) . '">Cancel</a>';
 	}
-	echo '</form><p class="description">“Who paid” matters: money one of you paid personally is paid back before profit is divided. Pick “The business” once there’s a business account or card.</p>';
-	ltef_money_outstanding_box();
-	echo '<h2>All expenses</h2>';
+	echo '</form><p class="description">“Who paid” matters: money one of you paid personally is paid back before profit is divided. Pick “The business” once there’s a business account or card.</p><h2>All expenses</h2>';
 	ltef_money_list(
 		'ltef_expense',
 		'expenses',
@@ -999,7 +1001,7 @@ function ltef_money_styles() {
 		a.ltef-money__tile { text-decoration: none; color: inherit; }
 		a.ltef-money__tile:hover, a.ltef-money__tile:focus { border-color: #2271b1; }
 		.ltef-money__tile span em { font-style: normal; color: #646970; }
-		.ltef-money__tile--owed.is-owed strong { color: #b26200; }
+		.ltef-money__tile-sub { color: #b26200; font-weight: 600; font-size: 13px; }
 		.ltef-money__owed { max-width: 900px; }
 		.ltef-money__owed tfoot .is-total th, .ltef-money__owed tfoot .is-total td { font-weight: 600; border-top: 1px solid #c3c4c7; }
 		.ltef-money__owed tfoot .button-small { margin-left: 10px; vertical-align: middle; }
