@@ -672,6 +672,19 @@ function ltef_payments_page() {
 	$hooked = ! empty( $s['hooks'][ $mode ]['secret'] );
 	if ( $s['key'] ) {
 		echo '<p><strong>Stripe:</strong> ' . ( 'live' === $mode ? '<span class="ltef-chip ltef-chip--live">Live mode</span> Real cards are charged.' : '<span class="ltef-chip ltef-chip--test">Test mode</span> Only Stripe’s test cards work.' ) . ' Key ends in ' . esc_html( substr( $s['key'], -4 ) ) . '. ' . ( $hooked ? 'Stripe reports payments back to the site.' : '<strong>Not connected yet:</strong> press Save to finish.' ) . ' Card payments on the paid forms are <strong>' . ( ltef_stripe_on() ? 'on' : 'off' ) . '</strong>.</p>';
+		$acct = get_transient( 'ltef_stripe_acct_' . $mode );
+		if ( false === $acct ) {
+			$a    = ltef_stripe_api( 'GET', 'account' );
+			$acct = is_wp_error( $a ) ? array() : array(
+				'name'  => (string) ( $a['business_profile']['name'] ?? ( $a['settings']['dashboard']['display_name'] ?? '' ) ),
+				'email' => (string) ( $a['email'] ?? '' ),
+				'id'    => (string) ( $a['id'] ?? '' ),
+			);
+			set_transient( 'ltef_stripe_acct_' . $mode, $acct, DAY_IN_SECONDS );
+		}
+		if ( ! empty( $acct['id'] ) ) {
+			echo '<p class="description">Stripe account: <strong>' . esc_html( $acct['name'] ? $acct['name'] : 'No business name set' ) . '</strong>' . ( $acct['email'] ? ', signed in to Stripe as ' . esc_html( $acct['email'] ) : '' ) . ' (' . esc_html( $acct['id'] ) . ').</p>';
+		}
 	} else {
 		echo '<p>Not connected. In Stripe, open <strong>Developers → API keys</strong>, copy the <strong>Secret key</strong> (start with the test one, <code>sk_test_…</code>), and paste it below. The site sets up the rest.</p>';
 	}
