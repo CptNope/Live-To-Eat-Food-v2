@@ -431,4 +431,12 @@
 			} );
 		}
 	}
+	// A paid ad with several approved lines shows one at random on each visit (the page is cached, so the
+	// browser picks; without script the first line stays).
+	$$( '[data-ltef-lines]' ).forEach( function ( el ) {
+		try {
+			var lines = JSON.parse( el.getAttribute( 'data-ltef-lines' ) );
+			if ( lines && lines.length > 1 ) el.textContent = lines[ Math.floor( Math.random() * lines.length ) ];
+		} catch ( e ) {}
+	} );
 } )();

@@ -131,9 +131,11 @@ function ltef_fields( $type ) {
 		),
 		'ltef_ad'      => array(
 			'spot'        => array( 'Spot', 'select', '', array( 'home' => 'Home page, above Tina’s latest visits', 'rail' => 'Place pages, beside the facts', 'feed' => 'Top of Explore, under the heading', 'guide' => 'Between stops on a guide' ) ),
-			'line'        => array( 'One line, in the advertiser’s words', 'text', '' ),
-			'url'         => array( 'Link', 'url', '' ),
+			'line'        => array( 'Their line, in the advertiser’s words', 'textarea', 'One per line, as they approved it. With more than one, each visit shows one at random.' ),
+			'url'         => array( 'Link', 'url', 'The button: where they most want people to go.' ),
 			'cta'         => array( 'Button text', 'text', 'Visit [business], See the offer…' ),
+			'url2'        => array( 'Second link', 'url', 'Optional, like their website. A smaller link under the button.' ),
+			'cta2'        => array( 'Second link text', 'text', 'Visit [their website]' ),
 			'place'       => array( 'Their place on the site', 'place', 'Optional. The ad links to their page here and, if Tina has eaten there, says so and links her video.' ),
 			'video'       => array( 'Tina’s video', 'url', 'Optional. Leave empty to use the video on their place page. Shown only when Tina has eaten there.' ),
 			'start'       => array( 'Runs from', 'date', '' ),

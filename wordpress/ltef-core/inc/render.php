@@ -635,17 +635,28 @@ function ltef_ad_spot( $spot, $context_line = '' ) {
 		if ( $more['label'] ) {
 			$head = '<span class="ltef-slot__labels">' . $head . $more['label'] . '</span>';
 		}
+		// Their approved lines, one per line: the page shows the first, and the browser picks one at random each visit.
+		$lines = array_values( array_filter( array_map( 'trim', preg_split( '/\R/', (string) ltef_meta( $ad->ID, 'line' ) ) ) ) );
+		$rot   = count( $lines ) > 1 ? ' data-ltef-lines="' . esc_attr( wp_json_encode( $lines ) ) . '"' : '';
+		$url2  = (string) ltef_meta( $ad->ID, 'url2' );
+		$cta2  = (string) ltef_meta( $ad->ID, 'cta2' );
+		if ( $url2 && '' === $cta2 ) {
+			$cta2 = 'Visit ' . preg_replace( '#^(https?://)?(www\.)?([^/]+).*$#i', '$3', $url2 );
+		}
+		$second = $url2 ? '<a class="ltef-slot__cta2" href="' . esc_url( $url2 ) . '" rel="sponsored noopener" target="_blank">' . esc_html( $cta2 ) . '<span class="vh"> (opens a new tab)</span></a>' : '';
 		return sprintf(
-			'<aside class="ltef-slot%1$s" aria-label="Paid ad: %2$s"><div class="ltef-slot__head">%3$s<span class="ltef-slot__why">Paid placement · <a href="%4$s">How paid ads work</a></span></div><div class="ltef-slot__body"><span class="ltef-slot__mark">%5$s</span><p class="ltef-slot__name">%2$s</p><p class="ltef-slot__line">%6$s</p>%9$s<a class="ltef-btn ltef-btn--sm ltef-btn--alt ltef-slot__cta" href="%7$s" rel="sponsored noopener" target="_blank">%8$s</a></div></aside>',
+			'<aside class="ltef-slot%1$s" aria-label="Paid ad: %2$s"><div class="ltef-slot__head">%3$s<span class="ltef-slot__why">Paid placement · <a href="%4$s">How paid ads work</a></span></div><div class="ltef-slot__body"><span class="ltef-slot__mark">%5$s</span><p class="ltef-slot__name">%2$s</p><p class="ltef-slot__line"%10$s>%6$s</p>%9$s<div class="ltef-slot__act"><a class="ltef-btn ltef-btn--sm ltef-btn--alt ltef-slot__cta" href="%7$s" rel="sponsored noopener" target="_blank">%8$s</a>%11$s</div></div></aside>',
 			$kind,
 			esc_html( get_the_title( $ad->ID ) ),
 			$head,
 			esc_url( $policy ),
 			$logo,
-			esc_html( ltef_meta( $ad->ID, 'line' ) ),
+			esc_html( $lines[0] ?? '' ),
 			esc_url( ltef_meta( $ad->ID, 'url' ) ),
 			esc_html( $cta ),
-			$more['links']
+			$more['links'],
+			$rot,
+			$second
 		);
 	}
 	$lines = array(
