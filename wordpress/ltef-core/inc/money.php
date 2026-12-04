@@ -46,6 +46,7 @@ function ltef_money_sources() {
 		'enhanced'    => 'Enhanced listing',
 		'supporter'   => 'Local supporter',
 		'partner'     => 'Partner commission',
+		'visit'       => 'Paid visit',
 		'sponsorship' => 'Sponsorship',
 		'other'       => 'Other',
 	);
@@ -77,12 +78,19 @@ function ltef_money_settings() {
 		),
 		'reserve'  => 0,
 		'viewers'  => array(),
+		'direct'   => array(), // income source => partner key: that income isn't split, it all goes to them
 	);
 	$saved = get_option( 'ltef_money', array() );
 	$s     = wp_parse_args( is_array( $saved ) ? $saved : array(), $defaults );
 	foreach ( $defaults['partners'] as $k => $p ) {
 		$s['partners'][ $k ] = wp_parse_args( isset( $s['partners'][ $k ] ) ? $s['partners'][ $k ] : array(), $p );
 	}
+	$s['direct'] = array_filter(
+		(array) $s['direct'],
+		function ( $who ) use ( $s ) {
+			return isset( $s['partners'][ $who ] );
+		}
+	);
 	return $s;
 }
 
@@ -178,7 +186,25 @@ function ltef_money_summary() {
 	$keys     = array_keys( $s['partners'] );
 	$zero     = array_fill_keys( $keys, 0 );
 
+	// Income that isn't split (set under Prices & split) goes straight to one partner, less its own card fees.
+	$direct     = $zero;
+	$direct_src = $s['direct'];
+	foreach ( $income as $i => $in ) {
+		if ( isset( $direct_src[ $in['source'] ] ) ) {
+			$direct[ $direct_src[ $in['source'] ] ] += $in['cents'];
+			unset( $income[ $i ] );
+		}
+	}
+	foreach ( $expenses as $i => $e ) {
+		$for = (string) get_post_meta( $e['id'], 'ltef_m_for', true );
+		if ( $for && isset( $direct_src[ $for ] ) && ! isset( $zero[ $e['paid_by'] ] ) ) {
+			$direct[ $direct_src[ $for ] ] -= $e['cents'];
+			unset( $expenses[ $i ] );
+		}
+	}
+
 	$r = array(
+		'direct'         => $direct,
 		'income'         => array_sum( array_column( $income, 'cents' ) ),
 		'business_paid'  => 0,
 		'personal_paid'  => $zero, // all money each partner put in
@@ -230,7 +256,7 @@ function ltef_money_summary() {
 		}
 	}
 	foreach ( $keys as $k ) {
-		$r['entitled'][ $k ] = $r['repaid'][ $k ] + $r['share'][ $k ];
+		$r['entitled'][ $k ] = $r['repaid'][ $k ] + $r['share'][ $k ] + $r['direct'][ $k ];
 		$r['due'][ $k ]      = $r['entitled'][ $k ] - $r['paid_out'][ $k ];
 	}
 	return $r;
@@ -530,6 +556,12 @@ function ltef_money_handle() {
 			);
 		}
 		$s['reserve'] = max( 0, min( 100, (float) $txt( 'reserve' ) ) );
+		$dv           = $txt( 'direct_visit' );
+		if ( isset( $s['partners'][ $dv ] ) ) {
+			$s['direct']['visit'] = $dv;
+		} else {
+			unset( $s['direct']['visit'] );
+		}
 		$viewers      = isset( $_POST['viewers'] ) ? array_map( 'absint', (array) wp_unslash( $_POST['viewers'] ) ) : array(); // phpcs:ignore
 		if ( $viewers && ! in_array( get_current_user_id(), $viewers, true ) ) {
 			$viewers[] = get_current_user_id(); // never lock yourself out
@@ -687,7 +719,7 @@ function ltef_money_tab_overview() {
 	echo '</div><p class="description">' . esc_html( $per[0] ) . ( $per[1] ? ', ' . esc_html( wp_date( 'M j', strtotime( $per[1] . ' 12:00' ) ) . ' to ' . wp_date( 'M j, Y', strtotime( $per[2] . ' 12:00' ) ) ) : '' ) . '.</p>';
 
 	// Where the money goes, all time.
-	echo '<h2>Where the money goes</h2><p class="description">All time. Money either of you spent is paid back first, oldest first. Then what’s left is divided.</p>';
+	echo '<h2>Where the money goes</h2><p class="description">All time. First the business’s own costs come out. Then anything either of you paid for out of your own pocket is paid back to you. What’s left is the profit, and that’s what gets split. These are the amounts each of you has earned; nothing moves until you record a payout.</p>';
 	if ( ! $sum['split_ready'] ) {
 		echo '<div class="notice notice-info inline"><p>Enter how profit is divided under <a href="' . esc_url( admin_url( 'admin.php?page=ltef-money&tab=settings' ) ) . '">Prices &amp; split</a>. Until the two shares add up to 100%, shares aren’t calculated.</p></div>';
 	}
@@ -695,24 +727,28 @@ function ltef_money_tab_overview() {
 	$row = function ( $label, $cents, $class = '' ) {
 		printf( '<tr class="%s"><th scope="row">%s</th><td>%s</td></tr>', esc_attr( $class ), esc_html( $label ), esc_html( ltef_money_fmt( $cents ) ) );
 	};
-	$row( 'Income', $sum['income'], 'is-total' );
-	$row( 'Costs the business paid', -$sum['business_paid'] );
-	$row( 'Left to pay back and divide', $sum['cash'], 'is-total' );
+	$row( 'Income that gets split', $sum['income'], 'is-total' );
+	$row( 'Business costs (card fees and anything the business paid)', -$sum['business_paid'] );
+	$row( 'Left after costs', $sum['cash'], 'is-total' );
 	foreach ( $names as $k => $n ) {
 		if ( $sum['owed_total'][ $k ] ) {
-			$row( 'Paid back to ' . $n, -$sum['repaid'][ $k ] );
+			$row( 'Paying back costs ' . $n . ' covered', -$sum['repaid'][ $k ] );
 		}
 	}
 	if ( $sum['reserve'] ) {
 		$row( 'Held back (' . (float) $s['reserve'] . '% reserve)', -$sum['reserve'] );
 	}
-	$row( 'Profit to divide', $sum['pool'], 'is-total' );
+	$row( 'Profit to split', $sum['pool'], 'is-total' );
 	foreach ( $names as $k => $n ) {
 		if ( $sum['split_ready'] ) {
-			$row( $n . '’s share (' . (float) $s['partners'][ $k ]['pct'] . '%)', $sum['share'][ $k ] );
+			$row( $n . '’s ' . (float) $s['partners'][ $k ]['pct'] . '%', $sum['share'][ $k ] );
 		}
 	}
 	echo '</tbody></table>';
+	$src = ltef_money_sources();
+	foreach ( $s['direct'] as $source => $who ) {
+		printf( '<p class="description">%s aren’t split: they go all to %s. So far: %s after card fees.</p>', esc_html( ( $src[ $source ] ?? $source ) . 's' ), esc_html( $names[ $who ] ), esc_html( ltef_money_fmt( $sum['direct'][ $who ] ) ) );
+	}
 	if ( $sum['cash'] < 0 ) {
 		echo '<p class="ltef-money__note">The business has spent ' . esc_html( ltef_money_fmt( -$sum['cash'] ) ) . ' more than it has taken in, not counting what you two paid personally.</p>';
 	}
@@ -721,11 +757,23 @@ function ltef_money_tab_overview() {
 	echo '<h2>Each of you</h2><div class="ltef-money__people">';
 	foreach ( $names as $k => $n ) {
 		echo '<div class="ltef-money__person"><h3>' . esc_html( $n ) . '</h3><dl>';
-		printf( '<dt>Spent personally</dt><dd>%s</dd>', esc_html( ltef_money_fmt( $sum['personal_paid'][ $k ] ) ) );
-		printf( '<dt>Not covered by income yet</dt><dd>%s</dd>', esc_html( ltef_money_fmt( $sum['still_owed'][ $k ] ) ) );
-		printf( '<dt>Earned so far (paybacks + share)</dt><dd>%s</dd>', esc_html( ltef_money_fmt( $sum['entitled'][ $k ] ) ) );
-		printf( '<dt>Already paid out</dt><dd>%s</dd>', esc_html( ltef_money_fmt( $sum['paid_out'][ $k ] ) ) );
-		printf( '<dt class="is-due">Due now</dt><dd class="is-due">%s</dd>', esc_html( ltef_money_fmt( $sum['due'][ $k ] ) ) );
+		if ( $sum['owed_total'][ $k ] ) {
+			printf( '<dt>Paying back costs %s covered</dt><dd>%s</dd>', esc_html( $n ), esc_html( ltef_money_fmt( $sum['repaid'][ $k ] ) ) );
+		}
+		if ( $sum['split_ready'] ) {
+			printf( '<dt>%s’s %s%% of the profit</dt><dd>%s</dd>', esc_html( $n ), esc_html( (float) $s['partners'][ $k ]['pct'] ), esc_html( ltef_money_fmt( $sum['share'][ $k ] ) ) );
+		}
+		foreach ( $s['direct'] as $source => $who ) {
+			if ( $who === $k ) {
+				printf( '<dt>%s (all %s’s)</dt><dd>%s</dd>', esc_html( ( ltef_money_sources()[ $source ] ?? $source ) . 's' ), esc_html( $n ), esc_html( ltef_money_fmt( $sum['direct'][ $k ] ) ) );
+			}
+		}
+		printf( '<dt class="is-sub">Earned so far</dt><dd class="is-sub">%s</dd>', esc_html( ltef_money_fmt( $sum['entitled'][ $k ] ) ) );
+		printf( '<dt>Paid to %s so far</dt><dd>%s</dd>', esc_html( $n ), esc_html( $sum['paid_out'][ $k ] ? ltef_money_fmt( -$sum['paid_out'][ $k ] ) : 'Nothing yet' ) );
+		printf( '<dt class="is-due">Still to pay %s</dt><dd class="is-due">%s</dd>', esc_html( $n ), esc_html( ltef_money_fmt( $sum['due'][ $k ] ) ) );
+		if ( $sum['still_owed'][ $k ] > 0 ) {
+			printf( '<dt class="is-note">Not covered by income yet</dt><dd class="is-note">%s</dd>', esc_html( ltef_money_fmt( $sum['still_owed'][ $k ] ) ) );
+		}
 		echo '</dl></div>';
 	}
 	echo '</div>';
@@ -927,6 +975,8 @@ function ltef_money_tab_settings() {
 		printf( '<p><label for="ltef-%1$s_name">Partner</label><input type="text" id="ltef-%1$s_name" name="%1$s_name" value="%2$s"></p>', esc_attr( $k ), esc_attr( $p['name'] ) );
 		printf( '<p><label for="ltef-%1$s_pct">Share <span class="unit">(%%)</span></label><input type="text" inputmode="decimal" id="ltef-%1$s_pct" name="%1$s_pct" value="%2$s" placeholder="Enter a percentage"></p>', esc_attr( $k ), esc_attr( $p['pct'] ) );
 	}
+	$visit_to = $s['direct']['visit'] ?? '';
+	echo '<p><label for="ltef-direct-visit">Paid visits</label>' . ltef_money_select( 'direct_visit', array_merge( array( '' => 'Split like everything else' ), array_map( function ( $n ) { return 'All to ' . $n; }, ltef_money_partner_names() ) ), $visit_to, 'ltef-direct-visit' ) . '<span class="description">When a business pays for a visit, who gets it. Its card fee comes out of that person’s amount.</span></p>'; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped in ltef_money_select
 	printf( '<p><label for="ltef-reserve">Hold back before dividing <span class="unit">(%%)</span></label><input type="text" inputmode="decimal" id="ltef-reserve" name="reserve" value="%s"><span class="description">Optional, for taxes or upcoming costs. 0 holds nothing back.</span></p>', esc_attr( $s['reserve'] ) );
 	echo '</div><fieldset class="ltef-money__viewers"><legend>Who can see Money</legend>';
 	foreach ( get_users( array( 'role' => 'administrator', 'orderby' => 'display_name' ) ) as $u ) {
@@ -1016,6 +1066,8 @@ function ltef_money_styles() {
 		.ltef-money__person dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 0; }
 		.ltef-money__person dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 		.ltef-money__person .is-due { font-weight: 600; border-top: 1px solid #dcdcde; padding-top: 6px; }
+		.ltef-money__person .is-sub { font-weight: 600; border-top: 1px solid #dcdcde; padding-top: 6px; }
+		.ltef-money__person .is-note { color: #646970; font-size: 12px; }
 		.ltef-money__chart { background: #fff; border: 1px solid #dcdcde; border-radius: 6px; padding: 12px; max-width: 760px; }
 		.ltef-money__chart svg { width: 100%; height: auto; display: block; }
 		.ltef-money__chart .g { stroke: #e6e6e8; }

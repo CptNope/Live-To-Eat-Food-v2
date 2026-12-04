@@ -334,7 +334,7 @@ function ltef_stripe_log_payment( $cents, $source, $party, $label, $charge_id, $
 					'post_type'   => 'ltef_expense',
 					'post_status' => 'private',
 					'post_title'  => ltef_money_categories()['fees'] . ' · Stripe',
-					'meta_input'  => array( 'ltef_m_date' => wp_date( 'Y-m-d' ), 'ltef_m_cents' => $fee, 'ltef_m_note' => 'Stripe fee: ' . $label, 'ltef_m_category' => 'fees', 'ltef_m_paid_by' => 'business', 'ltef_m_payback' => 'no', 'ltef_m_party' => 'Stripe' ),
+					'meta_input'  => array( 'ltef_m_date' => wp_date( 'Y-m-d' ), 'ltef_m_cents' => $fee, 'ltef_m_note' => 'Stripe fee: ' . $label, 'ltef_m_category' => 'fees', 'ltef_m_paid_by' => 'business', 'ltef_m_payback' => 'no', 'ltef_m_party' => 'Stripe', 'ltef_m_for' => $source ),
 				)
 			);
 		}
