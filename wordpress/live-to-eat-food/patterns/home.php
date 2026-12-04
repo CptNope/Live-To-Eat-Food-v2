@@ -47,7 +47,9 @@ $u = function ( $p ) {
 <!-- wp:ltef/giveaway-banner /-->
 
 <!-- wp:group {"tagName":"section","className":"is-style-sheet","backgroundColor":"butter","layout":{"type":"constrained","contentSize":"1240px"}} -->
-<section class="wp-block-group is-style-sheet has-butter-background-color has-background"><!-- wp:group {"className":"head"} -->
+<section class="wp-block-group is-style-sheet has-butter-background-color has-background"><!-- wp:ltef/ad-spot {"spot":"home","className":"home-ad"} /-->
+
+<!-- wp:group {"className":"head"} -->
 <div class="wp-block-group head"><!-- wp:heading {"anchor":"h-picks"} -->
 <h2 id="h-picks" class="wp-block-heading">Tina’s latest visits</h2>
 <!-- /wp:heading -->
@@ -57,9 +59,7 @@ $u = function ( $p ) {
 <!-- /wp:paragraph --></div>
 <!-- /wp:group -->
 
-<!-- wp:ltef/latest-places {"count":4} /-->
-
-<!-- wp:ltef/ad-spot {"spot":"home"} /--></section>
+<!-- wp:ltef/latest-places {"count":4} /--></section>
 <!-- /wp:group -->
 
 <!-- wp:group {"tagName":"section","className":"is-style-sheet","backgroundColor":"pistachio","layout":{"type":"constrained","contentSize":"1240px"}} -->
