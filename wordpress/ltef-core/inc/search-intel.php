@@ -551,3 +551,75 @@ function ltef_si_analysis_content( $html, $post_id, $builder = '' ) {
 	return '' !== trim( wp_strip_all_tags( $out ) ) ? $out : $html;
 }
 add_filter( 'jat_search_intel_builder_content', 'ltef_si_analysis_content', 10, 3 );
+
+/* ------------------------------------------------------------------ Robots and hand-set titles */
+
+/**
+ * Search Intel's SEO module stays off here, because share.php already prints the description, the
+ * link-preview tags and the canonical, and two of each would clash. So the module's robots rules and
+ * hand-written titles are applied here instead: the settings and fields in Search Intel still work.
+ */
+function ltef_si_settings() {
+	return (array) get_option( 'jat_search_intel_settings', array() );
+}
+
+add_filter(
+	'wp_robots',
+	function ( $robots ) {
+		$s = ltef_si_settings();
+		if ( ! empty( $s['enable_seo'] ) ) {
+			return $robots; // the module does it itself
+		}
+		$no = false;
+		if ( ( is_author() || is_date() ) && ! empty( $s['noindex_archives'] ) ) {
+			$no = true;
+		} elseif ( is_singular() && get_post_meta( get_queried_object_id(), '_jat_search_intel_noindex', true ) ) {
+			$no = true;
+		} elseif ( ( is_category() || is_tag() || is_tax() ) && class_exists( '\JAT_Search_Intel\Term_SEO' ) ) {
+			$term = get_queried_object();
+			$no   = $term instanceof WP_Term && \JAT_Search_Intel\Term_SEO::is_noindex( $term, $s );
+		}
+		if ( $no ) {
+			$robots['noindex'] = true;
+			unset( $robots['index'] );
+		}
+		return $robots;
+	},
+	30
+);
+
+/** A title written by hand in Search Intel (a page's or a term's) is the page's title. Runs before our own at 30. */
+add_filter(
+	'pre_get_document_title',
+	function ( $title ) {
+		$s = ltef_si_settings();
+		if ( ! empty( $s['enable_seo'] ) || ! class_exists( '\JAT_Search_Intel\Title_Engine' ) ) {
+			return $title;
+		}
+		$manual = is_singular() && '' !== (string) get_post_meta( get_queried_object_id(), '_jat_search_intel_title', true );
+		if ( ! $manual && ( is_category() || is_tag() || is_tax() ) && class_exists( '\JAT_Search_Intel\Term_SEO' ) ) {
+			$manual = '' !== (string) \JAT_Search_Intel\Term_SEO::get( (int) get_queried_object_id(), 'title' );
+		}
+		if ( ! $manual ) {
+			return $title;
+		}
+		$engine = new \JAT_Search_Intel\Title_Engine( $s, false );
+		return $engine->resolve_title( (string) $title );
+	},
+	26
+);
+
+/** Tina's author page is her About page. */
+add_action(
+	'template_redirect',
+	function () {
+		if ( ! is_author() ) {
+			return;
+		}
+		$u = get_queried_object();
+		if ( $u instanceof WP_User && 'tina@livetoeatfoodie.com' === strtolower( (string) $u->user_email ) ) {
+			wp_safe_redirect( home_url( '/tina/' ), 301 );
+			exit;
+		}
+	}
+);
