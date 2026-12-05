@@ -112,7 +112,7 @@ function ltef_verdict_html( $verdict ) {
 function ltef_card_thumb( $post_id ) {
 	$src = ltef_meta( $post_id, 'tina_video' ) && function_exists( 'ltef_video_thumb_url' ) ? ltef_video_thumb_url( ltef_video_sources( $post_id ) ) : '';
 	return $src
-		? '<img class="ltef-card__photo ltef-card__thumb" src="' . esc_url( $src ) . '" alt="" width="540" height="960" loading="lazy" decoding="async">'
+		? '<img class="ltef-card__photo ltef-card__thumb" src="' . esc_url( $src ) . '" alt="" width="540" height="960" ' . ltef_img_load_attrs() . '>'
 		: '<img src="' . esc_url( ltef_sticker_url( ltef_place_sticker( $post_id ) ) ) . '" alt="" width="148" height="148">';
 }
 
@@ -270,7 +270,7 @@ function ltef_place_cover( $post_id, $sources ) {
 		if ( 'tiktok' === $s['platform'] ) {
 			$rel = 'assets/photos/videos/' . ltef_tiktok_id( $s['url'] ) . '.webp';
 			if ( file_exists( get_theme_file_path( $rel ) ) ) {
-				return '<img class="tt-cover" src="' . esc_url( get_theme_file_uri( $rel ) ) . '" alt="" width="540" height="960" loading="lazy">';
+				return '<img class="tt-cover" src="' . esc_url( get_theme_file_uri( $rel ) ) . '" alt="" width="540" height="960" ' . ltef_img_load_attrs() . '>';
 			}
 		}
 	}
