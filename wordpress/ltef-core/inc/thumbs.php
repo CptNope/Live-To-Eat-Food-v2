@@ -78,7 +78,7 @@ function ltef_video_thumb_url( $sources ) {
 /** The cover image HTML for a paused player, or '' to keep the sticker. */
 function ltef_video_thumb_img( $sources ) {
 	$src = ltef_video_thumb_url( $sources );
-	return $src ? '<img class="tt-cover" src="' . esc_url( $src ) . '" alt="" width="540" height="960" loading="lazy" decoding="async">' : '';
+	return $src ? '<img class="tt-cover" src="' . esc_url( $src ) . '" alt="" width="540" height="960" ' . ltef_img_load_attrs() . '>' : '';
 }
 
 /** Where to download a copy's thumbnail from. Each entry is a URL to try in order. */
@@ -333,3 +333,16 @@ add_action(
 		);
 	}
 );
+
+/**
+ * Loading attributes for a page's video covers and card photos: the first one on the page is usually the
+ * biggest thing on screen, so it loads at once and first; the rest wait until they're scrolled near.
+ */
+function ltef_img_load_attrs() {
+	static $first = true;
+	if ( $first && ! is_admin() && ! wp_doing_ajax() && ! ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+		$first = false;
+		return 'fetchpriority="high" decoding="async"';
+	}
+	return 'loading="lazy" decoding="async"';
+}
