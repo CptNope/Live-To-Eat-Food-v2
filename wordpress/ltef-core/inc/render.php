@@ -498,14 +498,22 @@ function ltef_woopon_live( $post_id ) {
 	return ( ! $start || $start <= $today ) && ( ! $end || $end >= $today );
 }
 
-function ltef_woopon_ticket( $post_id ) {
+/** The business a Woo-pon is for: its own name field, else its place's name. */
+function ltef_woopon_business( $post_id ) {
+	$biz   = ltef_meta( $post_id, 'business' );
+	$place = (int) ltef_meta( $post_id, 'place' );
+	if ( ! $biz && $place ) {
+		$biz = html_entity_decode( get_the_title( $place ), ENT_QUOTES, 'UTF-8' );
+	}
+	return (string) $biz;
+}
+
+/** A Woo-pon as a ticket. On its own page ($single) the offer is the page's heading. */
+function ltef_woopon_ticket( $post_id, $single = false ) {
 	$kind  = ltef_meta( $post_id, 'kind' ) ? ltef_meta( $post_id, 'kind' ) : 'food';
 	$names = array( 'food' => 'Food & drink', 'service' => 'Service', 'online' => 'Online code' );
 	$place = (int) ltef_meta( $post_id, 'place' );
-	$biz   = ltef_meta( $post_id, 'business' );
-	if ( ! $biz && $place ) {
-		$biz = get_the_title( $place );
-	}
+	$biz   = ltef_woopon_business( $post_id );
 	$where = trim( $biz . ( ltef_meta( $post_id, 'area_text' ) ? ' · ' . ltef_meta( $post_id, 'area_text' ) : '' ) );
 	$tier  = ltef_meta( $post_id, 'tier' );
 	$tina  = '';
@@ -544,12 +552,14 @@ function ltef_woopon_ticket( $post_id ) {
 		}
 	}
 	return sprintf(
-		'<div class="ltef-coupon ltef-coupon--%1$s" data-tags="%2$s"><span class="ltef-coupon__kind ltef-coupon__kind--%1$s">%3$s</span>%4$s<span class="ltef-coupon__off">%5$s</span><span class="ltef-coupon__where">%6$s</span>%7$s%12$s%8$s<dl class="ltef-coupon__terms">%9$s</dl>%10$s%11$s</div>',
+		'<div class="ltef-coupon ltef-coupon--%1$s" data-tags="%2$s"><span class="ltef-coupon__kind ltef-coupon__kind--%1$s">%3$s</span>%4$s%5$s<span class="ltef-coupon__where">%6$s</span>%7$s%12$s%8$s<dl class="ltef-coupon__terms">%9$s</dl>%10$s%11$s</div>',
 		esc_attr( $kind ),
 		esc_attr( implode( ' ', $tags ) ),
 		esc_html( $names[ $kind ] ?? $names['food'] ),
 		$vip,
-		esc_html( get_the_title( $post_id ) ),
+		$single
+			? '<h1 class="ltef-coupon__off">' . esc_html( get_the_title( $post_id ) ) . ( $biz ? '<span class="vh"> at ' . esc_html( $biz ) . '</span>' : '' ) . '</h1>'
+			: '<span class="ltef-coupon__off">' . esc_html( get_the_title( $post_id ) ) . '</span>',
 		esc_html( $where ),
 		str_replace( 'class="ltef-lbl ', 'class="ltef-lbl ltef-coupon__tina ', $tina ),
 		$code ? '<span class="ltef-coupon__code"><span>Code</span><b>' . esc_html( $code ) . '</b></span>' : '',
