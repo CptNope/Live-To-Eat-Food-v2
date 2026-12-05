@@ -495,3 +495,52 @@ add_filter(
 	10,
 	2
 );
+
+/* ------------------------------------------------------------------ What JAT scores */
+
+/**
+ * JAT scores the text typed into a page's editor. Listings are built from their fields by the theme's
+ * pattern, so the editor is empty and every listing scored as a blank page. Hand JAT the listing as
+ * visitors see it: the same pattern the template uses, rendered for this post.
+ */
+function ltef_si_analysis_content( $html, $post_id, $builder = '' ) {
+	static $busy = false;
+	$patterns = array(
+		'ltef_place'  => 'live-to-eat-food/place',
+		'ltef_event'  => 'live-to-eat-food/event',
+		'ltef_woopon' => 'live-to-eat-food/woopon',
+		'ltef_job'    => 'live-to-eat-food/job',
+	);
+	$type = get_post_type( $post_id );
+	if ( $busy || ! isset( $patterns[ $type ] ) || ! class_exists( 'WP_Block_Patterns_Registry' ) || ! function_exists( 'do_blocks' ) ) {
+		return $html;
+	}
+	$pattern = WP_Block_Patterns_Registry::get_instance()->get_registered( $patterns[ $type ] );
+	$markup  = is_array( $pattern ) ? (string) ( $pattern['content'] ?? '' ) : '';
+	if ( '' === $markup && is_array( $pattern ) && ! empty( $pattern['filePath'] ) && is_readable( $pattern['filePath'] ) ) {
+		ob_start();
+		include $pattern['filePath'];
+		$markup = (string) ob_get_clean();
+	}
+	if ( '' === $markup ) {
+		return $html;
+	}
+	$busy     = true;
+	$previous = $GLOBALS['post'] ?? null;
+	$post     = get_post( $post_id );
+	$GLOBALS['post'] = $post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- blocks read the current post; restored below
+	setup_postdata( $post );
+	try {
+		$out = (string) do_blocks( $markup );
+	} catch ( Throwable $e ) {
+		$out = '';
+	}
+	$GLOBALS['post'] = $previous; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+	if ( $previous instanceof WP_Post ) {
+		setup_postdata( $previous );
+	}
+	$busy = false;
+	$out  = (string) preg_replace( '#<(script|style)\b[^>]*>.*?</\1>#is', '', $out );
+	return '' !== trim( wp_strip_all_tags( $out ) ) ? $out : $html;
+}
+add_filter( 'jat_search_intel_builder_content', 'ltef_si_analysis_content', 10, 3 );

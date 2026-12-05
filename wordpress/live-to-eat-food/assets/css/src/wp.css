@@ -274,6 +274,14 @@ body { background: var(--lemon); }
 /* One day at a time (the script adds is-one-day; without it every day shows) */
 .day-grid.is-one-day { display: block; }
 .day-grid.is-one-day .day-col[hidden] { display: none; }
+/* Before ltef.js runs, the weekday on <html> picks the column (see ltef-core render.php), so the page doesn't jump. */
+html[data-ltef-today="0"] .day-grid:not(.is-one-day) .day-col:not([data-day="0"]),
+html[data-ltef-today="1"] .day-grid:not(.is-one-day) .day-col:not([data-day="1"]),
+html[data-ltef-today="2"] .day-grid:not(.is-one-day) .day-col:not([data-day="2"]),
+html[data-ltef-today="3"] .day-grid:not(.is-one-day) .day-col:not([data-day="3"]),
+html[data-ltef-today="4"] .day-grid:not(.is-one-day) .day-col:not([data-day="4"]),
+html[data-ltef-today="5"] .day-grid:not(.is-one-day) .day-col:not([data-day="5"]),
+html[data-ltef-today="6"] .day-grid:not(.is-one-day) .day-col:not([data-day="6"]) { display: none; }
 .day-grid.is-one-day .day-col__cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px 22px; }
 .special-card { display: grid; gap: 8px; }
 .special-card > .ltef-lbl { align-self: flex-start; justify-self: start; }

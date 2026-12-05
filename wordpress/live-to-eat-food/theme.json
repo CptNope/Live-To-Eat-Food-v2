@@ -114,6 +114,7 @@
        "fontFamily": "Figtree",
        "fontWeight": "400 700",
        "fontStyle": "normal",
+       "fontDisplay": "optional",
        "src": [
         "file:./assets/fonts/figtree.woff2"
        ]
@@ -138,6 +139,7 @@
        "fontWeight": "400 800",
        "fontStretch": "85% 100%",
        "fontStyle": "normal",
+       "fontDisplay": "optional",
        "src": [
         "file:./assets/fonts/bricolage-grotesque.woff2"
        ]
