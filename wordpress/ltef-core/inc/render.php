@@ -1265,3 +1265,16 @@ add_action(
 		echo '<div class="misc-pub-section"><a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">Preview it in its spot</a><br><span class="description">Only you see it there until it’s published and in its dates.</span></div>';
 	}
 );
+
+/**
+ * Daily deals shows one day, picked by the visitor's own clock. Mark today's weekday on <html> before
+ * anything is drawn, so the stylesheet shows only that column from the first frame and nothing jumps
+ * when ltef.js wires up the day tabs.
+ */
+add_action(
+	'wp_head',
+	function () {
+		echo '<script>document.documentElement.setAttribute("data-ltef-today",String(new Date().getDay()));</script>' . "\n";
+	},
+	2
+);
