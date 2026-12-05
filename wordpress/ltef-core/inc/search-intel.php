@@ -24,6 +24,13 @@ function ltef_si_tina_profiles() {
 	);
 }
 
+/** Tina's bio: the one on her user profile (Users → Tina Vo → Biographical Info), so there is one place to edit it. */
+function ltef_si_tina_bio() {
+	$u   = get_user_by( 'email', 'tina@livetoeatfoodie.com' );
+	$bio = $u ? trim( (string) get_the_author_meta( 'description', $u->ID ) ) : '';
+	return '' !== $bio ? $bio : 'Tina Vo posts as Live to Eat Food: short videos of meals she really ate around Worcester and Central Massachusetts.';
+}
+
 function ltef_si_tina_id() {
 	return home_url( '/tina/#person' );
 }
@@ -36,7 +43,7 @@ function ltef_si_tina_node() {
 		'name'        => 'Tina Vo',
 		'url'         => home_url( '/tina/' ),
 		'image'       => get_theme_file_uri( 'assets/img/tina/tina-coconut-half-1200.webp' ),
-		'description' => 'Tina Vo posts as Live to Eat Food: short videos of meals she really ate around Worcester and Central Massachusetts.',
+		'description' => ltef_si_tina_bio(),
 		'knowsAbout'  => array( 'Worcester restaurants', 'Central Massachusetts food', 'Local small businesses' ),
 		'sameAs'      => ltef_si_tina_profiles(),
 	);
