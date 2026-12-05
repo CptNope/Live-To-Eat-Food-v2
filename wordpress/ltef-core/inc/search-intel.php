@@ -573,7 +573,7 @@ add_filter(
 		$no = false;
 		if ( ( is_author() || is_date() ) && ! empty( $s['noindex_archives'] ) ) {
 			$no = true;
-		} elseif ( is_singular() && get_post_meta( get_queried_object_id(), '_jat_search_intel_noindex', true ) ) {
+		} elseif ( ( is_singular() || ( is_home() && get_option( 'page_for_posts' ) ) ) && get_post_meta( is_singular() ? get_queried_object_id() : (int) get_option( 'page_for_posts' ), '_jat_search_intel_noindex', true ) ) {
 			$no = true;
 		} elseif ( ( is_category() || is_tag() || is_tax() ) && class_exists( '\JAT_Search_Intel\Term_SEO' ) ) {
 			$term = get_queried_object();
@@ -596,7 +596,8 @@ add_filter(
 		if ( ! empty( $s['enable_seo'] ) || ! class_exists( '\JAT_Search_Intel\Title_Engine' ) ) {
 			return $title;
 		}
-		$manual = is_singular() && '' !== (string) get_post_meta( get_queried_object_id(), '_jat_search_intel_title', true );
+		$pid    = is_singular() ? get_queried_object_id() : ( is_home() ? (int) get_option( 'page_for_posts' ) : 0 ); // the Guides page is the posts page
+		$manual = $pid && '' !== (string) get_post_meta( $pid, '_jat_search_intel_title', true );
 		if ( ! $manual && ( is_category() || is_tag() || is_tax() ) && class_exists( '\JAT_Search_Intel\Term_SEO' ) ) {
 			$manual = '' !== (string) \JAT_Search_Intel\Term_SEO::get( (int) get_queried_object_id(), 'title' );
 		}
