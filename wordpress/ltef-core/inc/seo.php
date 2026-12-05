@@ -360,7 +360,14 @@ add_filter(
 		if ( is_singular( 'ltef_place' ) ) {
 			$id = get_queried_object_id();
 			if ( '' === (string) get_post_meta( $id, '_jat_search_intel_title', true ) ) {
-				return ltef_place_seo_title( $id ) . ' | ' . $site;
+				return ltef_title_with_site( ltef_place_seo_title( $id ) );
+			}
+		} elseif ( is_singular( 'ltef_woopon' ) ) {
+			$id = get_queried_object_id();
+			if ( '' === (string) get_post_meta( $id, '_jat_search_intel_title', true ) ) {
+				$biz = ltef_woopon_business( $id );
+				$off = html_entity_decode( get_the_title( $id ), ENT_QUOTES, 'UTF-8' );
+				return ltef_title_with_site( $off . ( $biz ? ' at ' . $biz : '' ) . ' – Woo-pon' );
 			}
 		} elseif ( ltef_is_hub() ) {
 			$term = get_queried_object();
@@ -371,6 +378,26 @@ add_filter(
 		return $title;
 	},
 	30
+);
+
+/** A page title with the site's name after it, unless that would push it past what Google shows (about 60 characters). */
+function ltef_title_with_site( $title ) {
+	$full = $title . ' | Live to Eat Food';
+	return mb_strlen( $full ) <= 60 ? $full : $title;
+}
+
+/** /category/guides/ lists the same guides as the Guides page, so it sends people (and search engines) there. */
+add_action(
+	'template_redirect',
+	function () {
+		if ( is_category( 'guides' ) && ! is_paged() ) {
+			$page = get_page_by_path( 'guides' );
+			if ( $page && 'publish' === $page->post_status ) {
+				wp_safe_redirect( get_permalink( $page ), 301 );
+				exit;
+			}
+		}
+	}
 );
 
 /* ------------------------------------------------------------------ Neighborhood and craving pages */

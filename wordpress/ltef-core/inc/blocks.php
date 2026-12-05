@@ -422,7 +422,7 @@ function ltef_block_woopons( $attrs ) {
 
 function ltef_block_woopon_ticket( $attrs, $content, $block ) {
 	$id = ltef_ctx_post( $block );
-	return $id && 'ltef_woopon' === get_post_type( $id ) ? ltef_wrap( ltef_woopon_ticket( $id ) ) : '';
+	return $id && 'ltef_woopon' === get_post_type( $id ) ? ltef_wrap( ltef_woopon_ticket( $id, true ) ) : '';
 }
 
 function ltef_block_event_facts( $attrs, $content, $block ) {
