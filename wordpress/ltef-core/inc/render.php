@@ -674,6 +674,7 @@ function ltef_ad_spot( $spot, $context_line = '' ) {
 		'rail'  => 'Reach people looking at places nearby. One local business per page.',
 		'feed'  => 'Your business at the top of Explore, where people look for somewhere to eat. Never one of Tina’s picks.',
 		'guide' => 'A spot between the stops on this guide. Never one of Tina’s stops.',
+		'roulette' => 'Your business right under the wheel, where people come to decide where to go. Never one of the places on the wheel.',
 	);
 	$line = $context_line ? $context_line : ( $lines[ $spot ] ?? $lines['home'] );
 	return sprintf(

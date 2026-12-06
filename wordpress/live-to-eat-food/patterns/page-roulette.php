@@ -19,6 +19,8 @@
 <!-- wp:ltef/roulette /--></section>
 <!-- /wp:group -->
 
+<!-- wp:ltef/ad-spot {"spot":"roulette","className":"roulette-ad"} /-->
+
 <!-- wp:group {"tagName":"section","anchor":"share","className":"is-style-sheet","backgroundColor":"butter","layout":{"type":"constrained","contentSize":"1240px"}} -->
 <section id="share" class="wp-block-group is-style-sheet has-butter-background-color has-background"><!-- wp:group {"className":"two"} -->
 <div class="wp-block-group two"><!-- wp:heading {"anchor":"h-share"} -->

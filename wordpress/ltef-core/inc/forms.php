@@ -20,6 +20,7 @@ function ltef_forms() {
 		'home'     => 'Ad spot: home page',
 		'rail'     => 'Ad spot: place pages',
 		'feed'     => 'Ad spot: top of Explore',
+		'roulette' => 'Ad spot: Restaurant Roulette (' . ltef_money( $s['ad_roulette'] ) . ' a month)',
 		'guide'    => 'Ad spot: in a guide',
 		'sunday'   => 'Paid ad in Monthly Crumbs',
 		'vip'      => 'VIP Woo-pon (' . $vip . ')',
