@@ -187,23 +187,28 @@ function ltef_block_giveaways() {
 	return ltef_wrap( $out, 'giveaways' );
 }
 
-/** The home page banner while a giveaway runs; nothing otherwise. */
+/** The home page banner while giveaways run; nothing otherwise. One giveaway gets one line; several get a line each. */
 function ltef_block_giveaway_banner() {
-	$now = ltef_giveaways( 'running', 1 );
+	$now = ltef_giveaways( 'running' );
 	if ( ! $now ) {
 		return '';
 	}
-	$id    = $now[0]->ID;
-	$end   = ltef_meta( $id, 'end' ) ? ' Enter by ' . ltef_giveaway_day( ltef_meta( $id, 'end' ) ) . '.' : '';
-	$donor = wp_strip_all_tags( ltef_giveaway_donor( $id ) );
-	return ltef_wrap(
-		'<aside class="gw-banner" aria-label="Giveaway">'
-		. '<span class="gw-banner__k">Giveaway</span>'
-		. '<p class="gw-banner__t"><strong>' . esc_html( get_the_title( $id ) ) . '</strong>' . ( $donor ? ' · ' . esc_html( $donor ) : '' ) . '.' . esc_html( $end ) . '</p>'
-		. '<a class="ltef-btn ltef-btn--sm" href="' . esc_url( home_url( '/giveaways/' ) ) . '#giveaway-' . (int) $id . '">How to enter</a>'
-		. '</aside>',
-		'giveaway-banner'
-	);
+	$line = function ( $id ) {
+		$end   = ltef_meta( $id, 'end' ) ? ' Enter by ' . ltef_giveaway_day( ltef_meta( $id, 'end' ) ) . '.' : '';
+		$donor = wp_strip_all_tags( ltef_giveaway_donor( $id ) );
+		return '<p class="gw-banner__t"><strong>' . esc_html( get_the_title( $id ) ) . '</strong>' . ( $donor ? ' · ' . esc_html( $donor ) : '' ) . '.' . esc_html( $end ) . '</p>'
+			. '<a class="ltef-btn ltef-btn--sm" href="' . esc_url( home_url( '/giveaways/' ) ) . '#giveaway-' . (int) $id . '">How to enter<span class="vh">: ' . esc_html( get_the_title( $id ) ) . '</span></a>';
+	};
+	if ( 1 === count( $now ) ) {
+		$html = '<aside class="gw-banner" aria-label="Giveaway"><span class="gw-banner__k">Giveaway</span>' . $line( $now[0]->ID ) . '</aside>';
+	} else {
+		$items = implode( '', array_map( function ( $p ) use ( $line ) { return '<li>' . $line( $p->ID ) . '</li>'; }, $now ) );
+		$html  = '<aside class="gw-banner gw-banner--multi" aria-label="Giveaways">'
+			. '<span class="gw-banner__k">' . count( $now ) . ' giveaways open</span>'
+			. '<ul class="gw-banner__list">' . $items . '</ul>'
+			. '</aside>';
+	}
+	return ltef_wrap( $html, 'giveaway-banner' );
 }
 
 /** The blurb for Monthly Crumbs, ready to copy. */
