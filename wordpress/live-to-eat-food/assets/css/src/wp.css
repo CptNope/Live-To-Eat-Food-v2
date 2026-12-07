@@ -429,6 +429,12 @@ html[data-ltef-today="6"] .day-grid:not(.is-one-day) .day-col:not([data-day="6"]
 .gw-banner__list { flex: 1 1 100%; display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .gw-banner__list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-top: 10px; border-top: 1.5px solid color-mix(in srgb, var(--basil) 22%, transparent); }
 .gw-banner__list li:first-child { padding-top: 0; border-top: 0; }
+.gw-banner__new { display: inline-block; margin-right: 4px; padding: 3px 8px; border-radius: 999px; background: var(--tomato, #e2553d); color: #fff; font: 800 11px/1.2 var(--font-interface); text-transform: uppercase; letter-spacing: .05em; vertical-align: 2px; }
+.gw-banner__all { font: 700 15px/1.3 var(--font-interface); color: var(--basil); }
+.gw-more { margin-top: 18px; }
+.gw-more > summary { list-style: none; cursor: pointer; }
+.gw-more > summary::-webkit-details-marker { display: none; }
+.gw-more[open] > summary { margin-bottom: 18px; }
 
 /* Enhanced: the owner's full menu (PDF buttons and page photos) */
 .enh-fullmenu { display: grid; gap: 12px; }

@@ -177,35 +177,54 @@ function ltef_giveaway_card( $id ) {
 /** The Giveaways page: running and coming up first, then the last few with their winners. */
 function ltef_block_giveaways() {
 	$now  = ltef_giveaways( array( 'running', 'soon' ) );
-	$past = ltef_giveaways( array( 'ended' ), 6 );
+	$past = ltef_giveaways( array( 'ended' ) );
 	$out  = $now
 		? '<h2 class="h-m gw-now-h" id="open-giveaways">Open now</h2><div class="gw-list">' . implode( '', array_map( function ( $p ) { return ltef_giveaway_card( $p->ID ); }, $now ) ) . '</div>'
 		: '<p class="panel gw-none">No giveaway running right now. Follow Tina on <a href="https://www.instagram.com/livetoeatfood/" target="_blank" rel="noopener">Instagram</a> or <a href="https://www.tiktok.com/@livetoeatfoodie" target="_blank" rel="noopener">TikTok</a>, or get <a href="' . esc_url( home_url( '/crumbs/' ) ) . '">Monthly Crumbs</a>, to catch the next one.</p>';
 	if ( $past ) {
-		$out .= '<h2 class="h-m gw-past-h" id="past-giveaways">Past giveaways</h2><div class="gw-list gw-list--past">' . implode( '', array_map( function ( $p ) { return ltef_giveaway_card( $p->ID ); }, $past ) ) . '</div>';
+		$card  = function ( $p ) { return ltef_giveaway_card( $p->ID ); };
+		$first = array_slice( $past, 0, 6 );
+		$rest  = array_slice( $past, 6 );
+		$out  .= '<h2 class="h-m gw-past-h" id="past-giveaways">Past giveaways</h2><div class="gw-list gw-list--past">' . implode( '', array_map( $card, $first ) ) . '</div>';
+		if ( $rest ) {
+			$out .= '<details class="gw-more"><summary class="ltef-btn ltef-btn--sm ltef-btn--alt">Show ' . count( $rest ) . ' more past giveaways</summary><div class="gw-list gw-list--past">' . implode( '', array_map( $card, $rest ) ) . '</div></details>';
+		}
 	}
 	return ltef_wrap( $out, 'giveaways' );
 }
 
-/** The home page banner while giveaways run; nothing otherwise. One giveaway gets one line; several get a line each. */
+/**
+ * The home page banner while giveaways run; nothing otherwise. One giveaway gets one line. Several get a line
+ * each, newest first (marked "New today" on its first day), up to three, then a link to the rest.
+ */
 function ltef_block_giveaway_banner() {
 	$now = ltef_giveaways( 'running' );
 	if ( ! $now ) {
 		return '';
 	}
-	$line = function ( $id ) {
+	usort(
+		$now,
+		function ( $a, $b ) {
+			return strcmp( (string) ltef_meta( $b->ID, 'start' ), (string) ltef_meta( $a->ID, 'start' ) ) ?: $b->ID - $a->ID;
+		}
+	);
+	$today = ltef_today();
+	$line  = function ( $id ) use ( $today ) {
 		$end   = ltef_meta( $id, 'end' ) ? ' Enter by ' . ltef_giveaway_day( ltef_meta( $id, 'end' ) ) . '.' : '';
 		$donor = wp_strip_all_tags( ltef_giveaway_donor( $id ) );
-		return '<p class="gw-banner__t"><strong>' . esc_html( get_the_title( $id ) ) . '</strong>' . ( $donor ? ' · ' . esc_html( $donor ) : '' ) . '.' . esc_html( $end ) . '</p>'
+		$new   = ltef_meta( $id, 'start' ) === $today ? '<span class="gw-banner__new">New today</span> ' : '';
+		return '<p class="gw-banner__t">' . $new . '<strong>' . esc_html( get_the_title( $id ) ) . '</strong>' . ( $donor ? ' · ' . esc_html( $donor ) : '' ) . '.' . esc_html( $end ) . '</p>'
 			. '<a class="ltef-btn ltef-btn--sm" href="' . esc_url( home_url( '/giveaways/' ) ) . '#giveaway-' . (int) $id . '">How to enter<span class="vh">: ' . esc_html( get_the_title( $id ) ) . '</span></a>';
 	};
 	if ( 1 === count( $now ) ) {
 		$html = '<aside class="gw-banner" aria-label="Giveaway"><span class="gw-banner__k">Giveaway</span>' . $line( $now[0]->ID ) . '</aside>';
 	} else {
-		$items = implode( '', array_map( function ( $p ) use ( $line ) { return '<li>' . $line( $p->ID ) . '</li>'; }, $now ) );
+		$shown = array_slice( $now, 0, 3 );
+		$items = implode( '', array_map( function ( $p ) use ( $line ) { return '<li>' . $line( $p->ID ) . '</li>'; }, $shown ) );
+		$more  = count( $now ) > 3 ? '<a class="gw-banner__all" href="' . esc_url( home_url( '/giveaways/' ) ) . '#open-giveaways">See all ' . count( $now ) . ' open giveaways</a>' : '';
 		$html  = '<aside class="gw-banner gw-banner--multi" aria-label="Giveaways">'
 			. '<span class="gw-banner__k">' . count( $now ) . ' giveaways open</span>'
-			. '<ul class="gw-banner__list">' . $items . '</ul>'
+			. '<ul class="gw-banner__list">' . $items . '</ul>' . $more
 			. '</aside>';
 	}
 	return ltef_wrap( $html, 'giveaway-banner' );
