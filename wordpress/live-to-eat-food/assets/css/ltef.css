@@ -1336,6 +1336,10 @@ html[data-ltef-today="6"] .day-grid:not(.is-one-day) .day-col:not([data-day="6"]
 .gw-banner__k { font: 800 13px/1 var(--font-interface); text-transform: uppercase; letter-spacing: .06em; padding: 6px 10px; border-radius: 999px; background: var(--basil); color: var(--lemon); }
 .gw-banner__t { margin: 0; flex: 1 1 260px; font: 500 17px/1.4 var(--font-interface); }
 .wp-block-ltef-giveaway-banner { padding: 0 16px; margin: 18px 0; }
+.gw-banner--multi { align-items: flex-start; }
+.gw-banner__list { flex: 1 1 100%; display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.gw-banner__list li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-top: 10px; border-top: 1.5px solid color-mix(in srgb, var(--basil) 22%, transparent); }
+.gw-banner__list li:first-child { padding-top: 0; border-top: 0; }
 
 /* Enhanced: the owner's full menu (PDF buttons and page photos) */
 .enh-fullmenu { display: grid; gap: 12px; }
