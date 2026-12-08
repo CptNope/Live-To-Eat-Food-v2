@@ -209,6 +209,9 @@ function ltef_handle_review() {
 		}
 		if ( $publish ) {
 			wp_update_post( array( 'ID' => $id, 'post_status' => 'publish' ) );
+			if ( ! empty( $GLOBALS['ltef_live_emailed'][ $id ] ) ) {
+				$note = trim( $note . ' An email telling them it’s live went to ' . $GLOBALS['ltef_live_emailed'][ $id ] . '.' );
+			}
 		} else {
 			$do = 'waiting';
 		}
