@@ -1,6 +1,6 @@
 <?php
 /**
- * Title: Restaurant jobs
+ * Title: Local jobs
  * Slug: live-to-eat-food/jobs
  * Categories: ltef-sections
  * Inserter: no
@@ -12,10 +12,10 @@ $u = function ( $p ) {
 <!-- wp:group {"tagName":"section","className":"is-style-sheet","backgroundColor":"butter","layout":{"type":"constrained","contentSize":"1240px"}} -->
 <section class="wp-block-group is-style-sheet has-butter-background-color has-background">
 <!-- wp:heading {"level":1} -->
-<h1 class="wp-block-heading">Restaurant jobs</h1>
+<h1 class="wp-block-heading">Local jobs</h1>
 <!-- /wp:heading -->
 <!-- wp:paragraph {"className":"is-style-lede"} -->
-<p class="is-style-lede">Hosts, servers, cooks and managers wanted around Worcester and Central Mass. Posted by the businesses themselves.</p>
+<p class="is-style-lede">Jobs at local businesses around Worcester and Central Mass, from restaurants and cafés to shops, salons and offices. Posted by the businesses themselves.</p>
 <!-- /wp:paragraph -->
 </section>
 <!-- /wp:group -->

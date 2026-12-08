@@ -78,12 +78,12 @@ function ltef_forms() {
 		),
 		'job'     => array(
 			'title'  => 'Post a job',
-			'intro'  => 'Restaurants and food businesses around Worcester and Central Mass. ' . ltef_money( $s['job_post'] ) . ' a month. ' . ( $cards ? 'Stripe asks for a card next and only charges it if Tina approves the post.' : 'We confirm by email before anything is charged.' ),
+			'intro'  => 'Any local business around Worcester and Central Mass: restaurants, cafés, shops, salons, studios, offices and more. ' . ltef_money( $s['job_post'] ) . ' a month. ' . ( $cards ? 'Stripe asks for a card next and only charges it if Tina approves the post.' : 'We confirm by email before anything is charged.' ),
 			'button' => 'Post the job',
 			'fields' => array(
 				array( 'business', 'Business', 'text', true, '' ),
-				array( 'role', 'The job', 'text', true, 'Host, server, line cook, manager…' ),
-				array( 'job_kind', 'Kind of job', 'select', true, '', array( '' => 'Pick one', 'front' => 'Front of house', 'kitchen' => 'Kitchen', 'manage' => 'Management' ) ),
+				array( 'role', 'The job', 'text', true, 'Server, line cook, sales associate, stylist, receptionist…' ),
+				array( 'job_kind', 'Kind of job', 'select', true, '', array( '' => 'Pick one' ) + ltef_job_kinds() ),
 				array( 'hours_type', 'Hours', 'select', true, '', array( '' => 'Pick one', 'ft' => 'Full-time', 'pt' => 'Part-time', 'seasonal' => 'Seasonal' ) ),
 				array( 'pay', 'Pay', 'text', false, 'A range helps people apply.' ),
 				array( 'how', 'How to apply', 'text', true, 'An email, a link or “walk in Tuesday 2–4pm”.' ),

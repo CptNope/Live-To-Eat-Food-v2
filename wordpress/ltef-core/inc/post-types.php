@@ -62,7 +62,7 @@ function ltef_register_post_types() {
 			array(
 				'labels'      => ltef_labels( 'Job', 'Jobs' ),
 				'menu_icon'   => 'dashicons-businessperson',
-				'has_archive' => 'restaurant-jobs',
+				'has_archive' => 'jobs',
 				'rewrite'     => array( 'slug' => 'job', 'with_front' => false ),
 			)
 		)
@@ -160,3 +160,29 @@ function ltef_labels( $one, $many ) {
 function ltef_tax_labels( $one, $many ) {
 	return array( 'name' => $many, 'singular_name' => $one, 'add_new_item' => "Add $one", 'edit_item' => "Edit $one", 'all_items' => "All $many" );
 }
+
+/** When a post type's address changes (jobs moved from /restaurant-jobs/ to /jobs/), rebuild the address rules once. */
+add_action(
+	'init',
+	function () {
+		if ( '2' !== get_option( 'ltef_rewrite_v' ) ) {
+			flush_rewrite_rules( false );
+			update_option( 'ltef_rewrite_v', '2' );
+		}
+	},
+	99
+);
+
+/** The old jobs address goes to the new one. */
+add_action(
+	'template_redirect',
+	function () {
+		$path = (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '', PHP_URL_PATH ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		if ( preg_match( '#^/restaurant-jobs(/.*)?$#', $path, $m ) ) {
+			$rest = isset( $m[1] ) ? ltrim( $m[1], '/' ) : '';
+			wp_safe_redirect( home_url( '/jobs/' . $rest ), 301 );
+			exit;
+		}
+	},
+	1
+);
