@@ -174,7 +174,7 @@ function ltef_si_parent_crumb() {
 		'ltef_place'  => array( 'Explore', 'explore' ),
 		'ltef_event'  => array( 'Events', 'events' ),
 		'ltef_woopon' => array( 'Woo-pons', 'woo-pons' ),
-		'ltef_job'    => array( 'Restaurant jobs', 'restaurant-jobs' ),
+		'ltef_job'    => array( 'Local jobs', 'jobs' ),
 	);
 	$type = is_singular() ? get_post_type( get_queried_object_id() ) : '';
 	if ( ! isset( $lists[ $type ] ) ) {

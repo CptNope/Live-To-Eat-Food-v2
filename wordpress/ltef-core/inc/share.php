@@ -132,8 +132,8 @@ function ltef_share_data() {
 			case 'ltef_job':
 				$biz  = (string) ltef_meta( $id, 'business' );
 				$sub  = implode( ' · ', array_filter( array( $biz, (string) ltef_meta( $id, 'area_text' ), (string) ltef_meta( $id, 'pay' ) ) ) );
-				$desc = ltef_share_text( $name . ( $biz ? ' at ' . $biz : '' ) . '. ' . ( ltef_meta( $id, 'how_to_apply' ) ? 'How to apply: ' . ltef_meta( $id, 'how_to_apply' ) : 'A restaurant job around Worcester.' ), 240 );
-				$card = array( $name, $sub, 'Restaurant job', 'plain', 'sticker:lemon' );
+				$desc = ltef_share_text( $name . ( $biz ? ' at ' . $biz : '' ) . '. ' . ( ltef_meta( $id, 'how_to_apply' ) ? 'How to apply: ' . ltef_meta( $id, 'how_to_apply' ) : 'A local job around Worcester.' ), 240 );
+				$card = array( $name, $sub, 'Local job', 'plain', 'sticker:lemon' );
 				break;
 			default:
 				$lede = 'post' === $post->post_type && function_exists( 'ltef_guide_description' ) ? ltef_guide_description( $id ) : ( has_excerpt( $id ) ? get_the_excerpt( $id ) : ltef_share_lede( $post->post_content ) );
@@ -154,7 +154,7 @@ function ltef_share_data() {
 		'ltef_place'  => array( 'Explore', 'Every place to eat on the site: the ones Tina ate at, newest first, then the ones she hasn’t been to yet. Search what she ordered, pick a craving or a neighborhood.', 'sticker:pizza' ),
 		'ltef_event'  => array( 'Events', 'Food nights, markets, music, art walks, classes and Live to Eat meetups in Worcester and beyond.', 'sticker:ticket' ),
 		'ltef_woopon' => array( 'Woo-pons', 'Local deals around Worcester, sent in by the businesses themselves. Some are at places Tina loves, some at places she hasn’t tried yet, and every ticket says which.', 'sticker:woopon' ),
-		'ltef_job'    => array( 'Restaurant jobs', 'Hosts, servers, cooks and managers wanted around Worcester and Central Mass. Posted by the businesses themselves.', 'sticker:lemon' ),
+		'ltef_job'    => array( 'Local jobs', 'Jobs at local businesses around Worcester and Central Mass, from restaurants and cafés to shops, salons and offices. Posted by the businesses themselves.', 'sticker:lemon' ),
 	);
 	foreach ( $archives as $pt => $a ) {
 		if ( is_post_type_archive( $pt ) ) {
@@ -180,7 +180,7 @@ add_filter(
 		if ( is_post_type_archive( 'ltef_place' ) ) {
 			$parts['title'] = 'Explore';
 		} elseif ( is_post_type_archive( 'ltef_job' ) ) {
-			$parts['title'] = 'Restaurant jobs';
+			$parts['title'] = 'Local jobs';
 		}
 		return $parts;
 	}

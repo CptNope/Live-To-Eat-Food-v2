@@ -37,7 +37,7 @@ function ltef_block_defs() {
 		'verdict-picks'  => array( 'Tina’s verdicts', 'Her Favorites and Must try places, each as a row of cards.', 'star-filled', array(), 'ltef_block_verdict_picks', false ),
 		'supporters'     => array( 'Local supporters', 'The businesses that chip in monthly, as a list. Turn on Sign-up context to show a short note and “Be the first” while there are none; put it in a group with the class hide-if-no-supporters to hide the whole section until there’s someone to thank.', 'heart', array( 'cta' => array( 'type' => 'boolean', 'default' => false ), 'line' => array( 'type' => 'boolean', 'default' => false ) ), 'ltef_block_supporters', false ),
 		'testimonials'   => array( 'What businesses say', 'Approved testimonials, newest first, with a link for businesses to send one. Put it in a group with the class hide-if-no-testimonials to hide the whole section until one is approved.', 'format-quote', array( 'count' => array( 'type' => 'number', 'default' => 12 ), 'more' => array( 'type' => 'boolean', 'default' => false ) ), 'ltef_block_testimonials', false ),
-		'jobs'           => array( 'Restaurant jobs', 'Open job posts with filter chips.', 'businessperson', array(), 'ltef_block_jobs', false ),
+		'jobs'           => array( 'Local jobs', 'Open job posts with a chip for each kind of job posted.', 'businessperson', array(), 'ltef_block_jobs', false ),
 		'roulette'       => array( 'Restaurant Roulette', 'The wheel: Tina’s places or every restaurant.', 'image-rotate', array(), 'ltef_block_roulette', false ),
 		'site-nav'       => array( 'Site navigation', 'The header menu: top links and a grouped More panel on wide screens, a grouped Menu on phones, and the Monthly Crumbs button.', 'menu', array(), 'ltef_block_site_nav', false ),
 		'daily-deals'    => array( 'Daily deals by day', 'Every weekly special, Monday to Sunday, with today marked. Add deals under Places → Daily deals.', 'calendar', array(), 'ltef_block_daily_deals', false ),
@@ -568,7 +568,18 @@ function ltef_block_jobs() {
 	if ( ! $posts ) {
 		return ltef_wrap( '<p class="meta">No jobs posted right now. <a href="#post-job">Post one</a>.</p>' );
 	}
-	$chips = '<div class="ltef-chips" role="group" aria-label="Kind of job"><button class="ltef-chip" type="button" data-job-filter="all" aria-pressed="true">All jobs</button><button class="ltef-chip" type="button" data-job-filter="front" aria-pressed="false">Front of house</button><button class="ltef-chip" type="button" data-job-filter="kitchen" aria-pressed="false">Kitchen</button><button class="ltef-chip" type="button" data-job-filter="manage" aria-pressed="false">Management</button><button class="ltef-chip" type="button" data-job-filter="part" aria-pressed="false">Part-time</button></div>';
+	// A chip for each kind with a post open, in the list's order, then Part-time when there's one.
+	$have  = array_unique( array_map( function ( $p ) { return ltef_meta( $p->ID, 'job_kind' ); }, $posts ) );
+	$chips = '<div class="ltef-chips" role="group" aria-label="Kind of job"><button class="ltef-chip" type="button" data-job-filter="all" aria-pressed="true">All jobs</button>';
+	foreach ( array_keys( ltef_job_kinds() ) as $k ) {
+		if ( in_array( $k, $have, true ) && count( $posts ) > 1 ) {
+			$chips .= '<button class="ltef-chip" type="button" data-job-filter="' . esc_attr( $k ) . '" aria-pressed="false">' . esc_html( ltef_job_kind_short( $k ) ) . '</button>';
+		}
+	}
+	if ( array_filter( $posts, function ( $p ) { return 'pt' === ltef_meta( $p->ID, 'hours_type' ); } ) && count( $posts ) > 1 ) {
+		$chips .= '<button class="ltef-chip" type="button" data-job-filter="part" aria-pressed="false">Part-time</button>';
+	}
+	$chips .= '</div>';
 	return ltef_wrap( $chips . '<div class="job-list">' . implode( '', array_map( function ( $p ) { return ltef_job_row( $p->ID ); }, $posts ) ) . '</div><p class="meta">Posts come from the businesses, and each is a paid post. A job post isn’t a pick: it never changes what Tina says about a place.</p>' );
 }
 

@@ -1011,9 +1011,9 @@ function ltef_job_facts( $post_id ) {
 	$closed = $until && $until < ltef_today();
 	return '<div class="panel facts-panel ev-facts">'
 		. '<div class="ev-facts__labels">' . ltef_label( 'sponsored', 'Job post' ) . '</div>'
-		. ( $closed ? '<p class="ev-facts__past">This job post has closed. <a href="' . esc_url( home_url( '/restaurant-jobs/' ) ) . '">See open jobs</a>.</p>' : '' )
+		. ( $closed ? '<p class="ev-facts__past">This job post has closed. <a href="' . esc_url( home_url( '/jobs/' ) ) . '">See open jobs</a>.</p>' : '' )
 		. ( $dl ? '<dl class="facts-dl">' . $dl . '</dl>' : '' )
-		. '<p class="meta facts-claim">Posted by the business. Live to Eat Food doesn’t hire for it. <a href="' . esc_url( home_url( '/restaurant-jobs/' ) ) . '#post-job">Post a job</a>.</p>'
+		. '<p class="meta facts-claim">Posted by the business. Live to Eat Food doesn’t hire for it. <a href="' . esc_url( home_url( '/jobs/' ) ) . '#post-job">Post a job</a>.</p>'
 		. '</div>';
 }
 
@@ -1108,8 +1108,31 @@ function ltef_excerpt_as_body( $post_id ) {
 	return '<div class="ltef-prose">' . wpautop( esc_html( $p->post_excerpt ) ) . '</div>';
 }
 
+/** Kinds of job, for any local business. The first three keys were the restaurant-only list, kept so older posts still read right. */
+function ltef_job_kinds() {
+	return array(
+		'front'    => 'Restaurant: front of house',
+		'kitchen'  => 'Restaurant: kitchen',
+		'retail'   => 'Shop & retail',
+		'beauty'   => 'Salon & beauty',
+		'wellness' => 'Health & fitness',
+		'office'   => 'Office & admin',
+		'trades'   => 'Trades & labor',
+		'driving'  => 'Driving & delivery',
+		'creative' => 'Events & creative',
+		'care'     => 'Childcare & education',
+		'manage'   => 'Management',
+		'other'    => 'Something else',
+	);
+}
+
+/** The short name for a kind on a chip or a job's label. */
+function ltef_job_kind_short( $k ) {
+	$short = array( 'front' => 'Front of house', 'kitchen' => 'Kitchen', 'other' => 'Other' );
+	return $short[ $k ] ?? ( ltef_job_kinds()[ $k ] ?? 'Job' );
+}
+
 function ltef_job_row( $post_id ) {
-	$kinds = array( 'front' => 'Front of house', 'kitchen' => 'Kitchen', 'manage' => 'Management' );
 	$hours = array( 'ft' => 'Full-time', 'pt' => 'Part-time', 'seasonal' => 'Seasonal' );
 	$k     = ltef_meta( $post_id, 'job_kind' );
 	$h     = ltef_meta( $post_id, 'hours_type' );
@@ -1117,7 +1140,7 @@ function ltef_job_row( $post_id ) {
 	return sprintf(
 		'<article class="panel job-row" data-job="%1$s"><div style="display: grid; gap: 4px;"><span class="ltef-lbl ltef-lbl--sm job-kind">%2$s</span><h3 class="h-m" style="font-size: 28px;">%3$s</h3><p class="job-biz">%4$s</p><p class="meta" style="margin: 0;">%5$s</p>%6$s</div>%7$s</article>',
 		esc_attr( trim( $k . ' ' . ( 'pt' === $h ? 'part' : '' ) ) ),
-		esc_html( $kinds[ $k ] ?? 'Job' ),
+		esc_html( ltef_job_kind_short( $k ) ),
 		esc_html( get_the_title( $post_id ) ),
 		esc_html( implode( ' · ', array_filter( array( ltef_meta( $post_id, 'business' ), ltef_meta( $post_id, 'area_text' ) ) ) ) ),
 		esc_html( implode( ' · ', array_filter( array( $hours[ $h ] ?? '', ltef_meta( $post_id, 'pay' ) ) ) ) ),
@@ -1151,7 +1174,7 @@ function ltef_nav_groups() {
 		),
 		'For businesses'   => array(
 			array( 'For businesses', '/for-restaurants/', 'for-restaurants' ),
-			array( 'Restaurant jobs', '/restaurant-jobs/', 'restaurant-jobs' ),
+			array( 'Jobs', '/jobs/', 'jobs', 'Local jobs' ),
 			array( 'Work with Tina', '/work-with-tina/', 'work-with-tina' ),
 			array( 'Send something in', '/submit/', 'submit' ),
 		),
@@ -1178,7 +1201,7 @@ function ltef_nav_current() {
 		return 'events';
 	}
 	if ( is_singular( 'ltef_job' ) || is_post_type_archive( 'ltef_job' ) ) {
-		return 'restaurant-jobs';
+		return 'jobs';
 	}
 	if ( is_category( 'out-and-about' ) || ( is_singular( 'post' ) && in_category( 'out-and-about' ) ) ) {
 		return 'out-and-about';

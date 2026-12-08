@@ -87,7 +87,7 @@ function ltef_fields( $type ) {
 		'ltef_job'     => array(
 			'business'    => array( 'Business', 'text', '' ),
 			'area_text'   => array( 'Neighborhood', 'text', '' ),
-			'job_kind'    => array( 'Kind of job', 'select', '', array( 'front' => 'Front of house', 'kitchen' => 'Kitchen', 'manage' => 'Management' ) ),
+			'job_kind'    => array( 'Kind of job', 'select', '', ltef_job_kinds() ),
 			'hours_type'  => array( 'Hours', 'select', '', array( 'ft' => 'Full-time', 'pt' => 'Part-time', 'seasonal' => 'Seasonal' ) ),
 			'pay'         => array( 'Pay', 'text', '' ),
 			'how_to_apply' => array( 'How to apply', 'text', 'An email, a link, or “walk in Tuesday 2–4pm”.' ),
