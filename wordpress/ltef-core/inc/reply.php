@@ -99,7 +99,7 @@ function ltef_reply_history( $post_id ) {
 			esc_html( $r['to'] ),
 			! empty( $r['cc'] ) ? '<dt>CC</dt><dd>' . esc_html( implode( ', ', (array) $r['cc'] ) ) . '</dd>' : '',
 			esc_html( $r['message'] ),
-			! empty( $r['manual'] ) ? ' <span class="description">(added by hand)</span>' : ''
+			! empty( $r['manual'] ) ? ' <span class="description">(added by hand)</span>' : ( ! empty( $r['auto'] ) ? ' <span class="description">(sent automatically)</span>' : '' )
 		);
 	}
 	return $out ? '<div class="ltef-replies">' . $out . '</div>' : '';
