@@ -213,7 +213,8 @@ function ltef_block_giveaway_banner() {
 		$end   = ltef_meta( $id, 'end' ) ? ' Enter by ' . ltef_giveaway_day( ltef_meta( $id, 'end' ) ) . '.' : '';
 		$donor = wp_strip_all_tags( ltef_giveaway_donor( $id ) );
 		$new   = ltef_meta( $id, 'start' ) === $today ? '<span class="gw-banner__new">New today</span> ' : '';
-		return '<p class="gw-banner__t">' . $new . '<strong>' . esc_html( get_the_title( $id ) ) . '</strong>' . ( $donor ? ' · ' . esc_html( $donor ) : '' ) . '.' . esc_html( $end ) . '</p>'
+		// A name like "Flatbread Co." already ends the sentence.
+		return '<p class="gw-banner__t">' . $new . '<strong>' . esc_html( get_the_title( $id ) ) . '</strong>' . ( $donor ? ' · ' . esc_html( rtrim( $donor, '.' ) ) : '' ) . '.' . esc_html( $end ) . '</p>'
 			. '<a class="ltef-btn ltef-btn--sm" href="' . esc_url( home_url( '/giveaways/' ) ) . '#giveaway-' . (int) $id . '">How to enter<span class="vh">: ' . esc_html( get_the_title( $id ) ) . '</span></a>';
 	};
 	if ( 1 === count( $now ) ) {
