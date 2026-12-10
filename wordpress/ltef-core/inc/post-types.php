@@ -178,7 +178,7 @@ add_action(
 	'template_redirect',
 	function () {
 		$path = (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '', PHP_URL_PATH ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-		if ( preg_match( '#^/restaurant-jobs(/.*)?$#', $path, $m ) ) {
+		if ( preg_match( '#^/restaurants?-jobs?(/.*)?$#i', $path, $m ) ) { // Old address, and the spellings Tina has used in posts (/Restaurants-Jobs/).
 			$rest = isset( $m[1] ) ? ltrim( $m[1], '/' ) : '';
 			wp_safe_redirect( home_url( '/jobs/' . $rest ), 301 );
 			exit;
