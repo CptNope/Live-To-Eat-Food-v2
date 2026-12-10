@@ -130,7 +130,7 @@ function ltef_fields( $type ) {
 			'checked'     => array( 'Last confirmed', 'month', 'The month Tina posted it or the place confirmed it. Shown as “per Tina, Aug 2026”.' ),
 		),
 		'ltef_ad'      => array(
-			'spot'        => array( 'Spot', 'select', '', array( 'home' => 'Home page, above Tina’s latest visits', 'rail' => 'Place pages, beside the facts', 'feed' => 'Top of Explore, under the heading', 'guide' => 'Between stops on a guide', 'roulette' => 'Restaurant Roulette, under the wheel' ) ),
+			'spot'        => array( 'Spot', 'select', '', array( 'home' => 'Home page, above Tina’s latest visits', 'home2' => 'Home page, under Tina’s latest visits', 'rail' => 'Place pages, beside the facts', 'feed' => 'Top of Explore, under the heading', 'guide' => 'Between stops on a guide', 'roulette' => 'Restaurant Roulette, under the wheel' ) ),
 			'line'        => array( 'Their line, in the advertiser’s words', 'textarea', 'One per line, as they approved it. With more than one, each visit shows one at random.' ),
 			'url'         => array( 'Link', 'url', 'The button: where they most want people to go.' ),
 			'cta'         => array( 'Button text', 'text', 'Visit [business], See the offer…' ),

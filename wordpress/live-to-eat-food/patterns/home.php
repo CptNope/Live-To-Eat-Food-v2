@@ -59,7 +59,9 @@ $u = function ( $p ) {
 <!-- /wp:paragraph --></div>
 <!-- /wp:group -->
 
-<!-- wp:ltef/latest-places {"count":4} /--></section>
+<!-- wp:ltef/latest-places {"count":4} /-->
+
+<!-- wp:ltef/ad-spot {"spot":"home2","className":"home-ad-2"} /--></section>
 <!-- /wp:group -->
 
 <!-- wp:group {"tagName":"section","className":"is-style-sheet","backgroundColor":"pistachio","layout":{"type":"constrained","contentSize":"1240px"}} -->

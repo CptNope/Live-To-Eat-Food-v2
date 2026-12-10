@@ -18,6 +18,7 @@ function ltef_forms() {
 	$contact_opts = array(
 		''         => 'Pick one',
 		'home'     => 'Ad spot: home page',
+		'home2'    => 'Ad spot: home page, under Tina’s latest visits (' . ltef_money( $s['ad_home2'] ) . ' a month)',
 		'rail'     => 'Ad spot: place pages',
 		'feed'     => 'Ad spot: top of Explore',
 		'roulette' => 'Ad spot: Restaurant Roulette (' . ltef_money( $s['ad_roulette'] ) . ' a month)',

@@ -646,6 +646,7 @@ function ltef_price_fields() {
 		'dish_price'    => array( 'New dish', '$ a dish', 'Shown in New dishes on Explore for 4 weeks from the day Tina approves it.' ),
 		'enhanced_price' => array( 'Enhanced listing', '$ a month', 'Charged every month through Stripe when an owner upgrades from their listing screen. A new price applies to new upgrades; existing ones keep theirs.' ),
 		'ad_explore'    => array( 'Ad spot: top of Explore', '$ a month', 'Quoted on Work with Tina. Booked by hand: add the ad under Ads once they pay.' ),
+		'ad_home2'      => array( 'Ad spot: home page, under Tina’s latest visits', '$ a month', 'Send a monthly pay link tied to the ad; it goes up when they pay.' ),
 		'ad_roulette'   => array( 'Ad spot: Restaurant Roulette', '$ a month', 'Quoted on Work with Tina. Send a monthly pay link tied to the ad; it goes up when they pay.' ),
 		'supporter_price' => array( 'Local supporter', '$ a month', 'Charged every month through Stripe once Tina approves a supporter and they sign up. A new price applies to new sign-ups; existing ones keep theirs.' ),
 	);
