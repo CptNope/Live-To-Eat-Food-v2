@@ -101,9 +101,17 @@ function ltef_giveaways( $states, $limit = -1 ) {
 	usort(
 		$all,
 		function ( $a, $b ) use ( $states ) {
-			$ea = (string) ltef_meta( $a->ID, 'end' );
-			$eb = (string) ltef_meta( $b->ID, 'end' );
-			return array( 'ended' ) === (array) $states ? strcmp( $eb, $ea ) : strcmp( $ea, $eb );
+			// Past ones: the most recently ended first. Open ones: open before coming up, then the newest first.
+			if ( array( 'ended' ) === (array) $states ) {
+				return strcmp( (string) ltef_meta( $b->ID, 'end' ), (string) ltef_meta( $a->ID, 'end' ) );
+			}
+			$rank = array( 'running' => 0, 'soon' => 1 );
+			$ra   = $rank[ ltef_giveaway_state( $a->ID ) ] ?? 2;
+			$rb   = $rank[ ltef_giveaway_state( $b->ID ) ] ?? 2;
+			if ( $ra !== $rb ) {
+				return $ra - $rb;
+			}
+			return strcmp( (string) ltef_meta( $b->ID, 'start' ), (string) ltef_meta( $a->ID, 'start' ) ) ?: $b->ID - $a->ID;
 		}
 	);
 	return $limit > 0 ? array_slice( $all, 0, $limit ) : $all;
