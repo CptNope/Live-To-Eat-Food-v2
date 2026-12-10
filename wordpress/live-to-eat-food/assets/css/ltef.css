@@ -594,8 +594,9 @@ textarea.ltef-input { min-height: 96px; padding: 12px 16px; border-radius: 18px;
 
 /* Home ad sits above Tina’s latest visits, kept clearly apart from her picks. */
 .home-ad { margin-block-end: 56px; }
+.home-ad-2 { margin-block-start: 48px; }
 .roulette-ad { width: min(100% - 32px, 1240px); margin: 40px auto; }
-@media (max-width: 560px) { .home-ad { margin-block-end: 36px; } }
+@media (max-width: 560px) { .home-ad { margin-block-end: 36px; } .home-ad-2 { margin-block-start: 32px; } }
 
 /* ---- example site only ---- */
 .demo-bar { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; justify-content: center; padding: 8px 16px; background: var(--basil); color: var(--butter); font: 600 14px/1.4 var(--font-interface); text-align: center; }

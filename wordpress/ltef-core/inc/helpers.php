@@ -26,6 +26,7 @@ function ltef_settings() {
 		'supporter_price' => 15,
 		'ad_explore'      => 100,
 		'ad_roulette'     => 90,
+		'ad_home2'        => 90,
 		'dont_work_with'  => '',
 		'reply_days'      => 2,
 		'turnstile_site'   => '',

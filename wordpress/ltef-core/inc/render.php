@@ -671,6 +671,7 @@ function ltef_ad_spot( $spot, $context_line = '' ) {
 	}
 	$lines = array(
 		'home'  => 'Put your business right above Tina’s latest visits, where people decide where to eat this week.',
+		'home2' => 'Your business right under Tina’s latest visits, on the home page.',
 		'rail'  => 'Reach people looking at places nearby. One local business per page.',
 		'feed'  => 'Your business at the top of Explore, where people look for somewhere to eat. Never one of Tina’s picks.',
 		'guide' => 'A spot between the stops on this guide. Never one of Tina’s stops.',
