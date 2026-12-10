@@ -364,6 +364,93 @@ function ltef_place_facts( $post_id ) {
 		. '<div class="ltef-actions"><a class="ltef-btn ltef-btn--sm" href="' . esc_url( ltef_maps_url( get_the_title( $post_id ), $addr, $town ) ) . '" target="_blank" rel="noopener">' . ltef_icon( 'pin' ) . 'Get directions<span class="vh"> (opens Google Maps)</span></a>' . $web . $menu . $book . '</div>' . $claim . '</div>';
 }
 
+/** How many videos Tina has posted from a place and the month of the newest: array( count, 'YYYY-MM' or '' ). */
+function ltef_place_visits( $post_id ) {
+	$more   = ltef_more_videos( $post_id );
+	$months = array_filter( array_merge( array( (string) ltef_meta( $post_id, 'tina_date' ) ), wp_list_pluck( $more, 'month' ) ) );
+	rsort( $months );
+	return array( ( ltef_meta( $post_id, 'tina_video' ) ? 1 : 0 ) + count( $more ), $months ? substr( $months[0], 0, 7 ) : '' );
+}
+
+/** "October 2026" from "2026-10". */
+function ltef_month_long( $ym ) {
+	return preg_match( '/^(\d{4})-(\d{2})/', (string) $ym, $m ) ? date_i18n( 'F Y', mktime( 0, 0, 0, (int) $m[2], 1, (int) $m[1] ) ) : '';
+}
+
+/** A field as a sentence: trimmed, first letter up, one full stop. */
+function ltef_sentence( $s ) {
+	$s = trim( html_entity_decode( (string) $s, ENT_QUOTES, 'UTF-8' ) );
+	return '' === $s ? '' : rtrim( ucfirst( $s ), '.! ' ) . '.';
+}
+
+/**
+ * Quick answers on a place page: the questions people ask about a place, answered only from its
+ * listing and Tina's posts. A question with nothing behind it is left out, never guessed.
+ */
+function ltef_place_qa_items( $post_id ) {
+	if ( function_exists( 'ltef_place_closed' ) && ltef_place_closed( $post_id ) ) {
+		return array();
+	}
+	$name = html_entity_decode( get_the_title( $post_id ), ENT_QUOTES, 'UTF-8' );
+	$eat  = 'eat' === ltef_place_kind( $post_id );
+	$qa   = array();
+	$addr = (string) ltef_meta( $post_id, 'address' );
+	$town = (string) ltef_meta( $post_id, 'town' );
+	if ( '' !== $addr || '' !== $town ) {
+		$where = ltef_town_state( $town );
+		$qa[]  = array( 'Where is ' . $name . '?', '' !== $addr ? $addr . ', ' . $where . '.' : 'In ' . $where . '. We don’t have the street address yet.' );
+	}
+	$what = ltef_sentence( ltef_meta( $post_id, 'cuisine' ) );
+	if ( '' !== $what ) {
+		$qa[] = array( $eat ? 'What kind of food does ' . $name . ' serve?' : 'What kind of place is ' . $name . '?', $what );
+	}
+	$hours = (string) preg_replace( '/\s*[\r\n]+\s*/', '; ', (string) ltef_meta( $post_id, 'hours' ) );
+	if ( '' !== $hours ) {
+		$checked = (string) ltef_meta( $post_id, 'hours_checked' );
+		$qa[]    = array( 'When is ' . $name . ' open?', ltef_sentence( $hours ) . ( $checked ? ' Last checked ' . date_i18n( 'F j, Y', strtotime( $checked ) ) . '.' : '' ) );
+	}
+	if ( ltef_tina_owns( $post_id ) ) {
+		$qa[] = array( 'Is ' . $name . ' Tina’s business?', 'Yes. Tina Vo owns it, so it never gets a verdict from her.' );
+		return $qa;
+	}
+	if ( ! ltef_tina_ate( $post_id ) ) {
+		$qa[] = array( 'Has Tina been to ' . $name . '?', 'Not yet. Tina hasn’t posted from here.' );
+		return $qa;
+	}
+	list( $n, $last ) = ltef_place_visits( $post_id );
+	$a = 'Yes. Tina Vo ' . ( $eat ? 'ate here' : 'visited' ) . ( $last ? ( $n > 1 ? ', most recently in ' : ' in ' ) . ltef_month_long( $last ) : '' ) . '.';
+	if ( $n > 1 ) {
+		$a .= ' She has posted ' . $n . ' videos from here.';
+	} elseif ( 1 === $n ) {
+		$a .= ' Her video is at the top of this page.';
+	}
+	if ( ltef_meta( $post_id, 'hosted' ) ) {
+		$a .= ' It was a hosted visit: ' . $name . ' invited her and covered the ' . ( $eat ? 'meal' : 'visit' ) . '.';
+	}
+	$qa[] = array( 'Has Tina been to ' . $name . '?', $a );
+	$dish = ltef_sentence( ltef_meta( $post_id, 'dish' ) );
+	if ( '' !== $dish && $eat ) {
+		$qa[] = array( 'What did Tina order at ' . $name . '?', $dish );
+	}
+	$verdict = (string) ltef_meta( $post_id, 'verdict' );
+	if ( 'favorite' === $verdict || 'dont-miss' === $verdict ) {
+		$qa[] = array( 'Does Tina recommend ' . $name . '?', 'Yes. She marked it ' . ( 'favorite' === $verdict ? 'a Favorite' : 'Must try' ) . ', which she saves for places that really get her.' );
+	}
+	return $qa;
+}
+
+function ltef_place_qa( $post_id ) {
+	$qa = ltef_place_qa_items( $post_id );
+	if ( count( $qa ) < 2 ) {
+		return '';
+	}
+	$items = '';
+	foreach ( $qa as $x ) {
+		$items .= '<div class="place-qa__item"><h3 class="place-qa__q">' . esc_html( $x[0] ) . '</h3><p>' . esc_html( $x[1] ) . '</p></div>';
+	}
+	return '<section class="place-qa" aria-labelledby="place-qa-h"><h2 class="h-m" id="place-qa-h">Quick answers</h2><div class="place-qa__list">' . $items . '</div></section>';
+}
+
 /** The owner's announcement on a place page: dated, labeled as theirs and kept apart from Tina's take. */
 function ltef_place_announcement( $post_id ) {
 	$a = function_exists( 'ltef_owner_announcement' ) ? ltef_owner_announcement( $post_id ) : null;

@@ -186,7 +186,7 @@ function ltef_block_place_facts( $attrs, $content, $block ) {
 		$area = ltef_place_area_name( $id );
 		$rail = '<div class="go-rail"><h2 class="go-rail__h">From a local business</h2>' . ltef_ad_spot( 'rail', $area ? 'Reach people looking at ' . $area . ' places. One local business per page.' : '' ) . '</div>';
 	}
-	return ltef_wrap( '<div class="go-grid' . ( $rail ? ' go-grid--rail' : '' ) . '">' . ltef_place_facts( $id ) . $rail . '</div>', 'place-facts' );
+	return ltef_wrap( '<div class="go-grid' . ( $rail ? ' go-grid--rail' : '' ) . '">' . ltef_place_facts( $id ) . $rail . '</div>' . ltef_place_qa( $id ), 'place-facts' );
 }
 
 function ltef_block_place_card( $attrs, $content, $block ) {

@@ -237,6 +237,14 @@ body { background: var(--lemon); }
 .ltef-guide-card :is(h2, h3).wp-block-post-title { font: 700 24px/1.15 var(--font-display); margin: 0 0 8px; }
 .ltef-guide-card :is(h2, h3).wp-block-post-title a { color: var(--basil); text-decoration: none; }
 
+/* Quick answers under Before you go: the questions people ask about a place, answered from its listing. */
+.place-qa { display: grid; gap: 14px; margin-top: clamp(28px, 4vw, 44px); }
+.place-qa > .h-m { margin: 0; font-size: 30px; }
+.place-qa__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 18px 32px; }
+.place-qa__item { display: grid; gap: 4px; align-content: start; padding-top: 14px; border-top: 1.5px solid rgba(30,59,42,.14); }
+.place-qa__q { margin: 0; font: 700 17px/1.3 var(--font-interface); color: var(--basil); }
+.place-qa__item p { margin: 0; }
+
 /* More from Tina: her other videos from a place, and single videos in round-up posts. */
 .more-vids { display: grid; gap: 8px; margin-bottom: clamp(28px, 4vw, 44px); }
 .more-vids > .meta { margin: 0 0 8px; }

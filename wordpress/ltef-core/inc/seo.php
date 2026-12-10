@@ -286,12 +286,25 @@ function ltef_place_what( $post_id ) {
 	return $kinds[ ltef_place_kind( $post_id ) ] ?? '';
 }
 
-/** "Nuovo – Mediterranean in Worcester, MA". */
+/**
+ * A place page's title, led by the phrase people search for it by (its focus keyword, "Nuovo Worcester"):
+ * "Nuovo Worcester, MA – Mediterranean". Without a keyword, or when the old form already holds it:
+ * "Nuovo – Mediterranean in Worcester, MA".
+ */
 function ltef_place_seo_title( $post_id ) {
 	$name = html_entity_decode( get_the_title( $post_id ), ENT_QUOTES, 'UTF-8' );
 	$what = ltef_place_what( $post_id );
 	$town = ltef_place_town( $post_id );
-	return $what ? $name . ' – ' . $what . ' in ' . $town : $name . ', ' . $town;
+	$old  = $what ? $name . ' – ' . $what . ' in ' . $town : $name . ', ' . $town;
+	$kw   = trim( (string) get_post_meta( $post_id, '_jat_search_intel_focus_keyword', true ) );
+	if ( '' === $kw || false !== mb_stripos( $old, $kw ) ) {
+		return $old;
+	}
+	$lead = $kw . ( false === strpos( $kw, ',' ) && ', MA' === substr( $town, -4 ) ? ', MA' : '' );
+	// "El Basha (Park Ave)": keep which one it is, unless the brackets only name the town.
+	$which = preg_match( '/\(([^)]+)\)\s*$/', $name, $m ) && false === mb_stripos( $kw, trim( $m[1] ) ) ? trim( $m[1] ) : '';
+	$tail  = trim( $what . ( $which ? ( $what ? ', ' : '' ) . $which : '' ) );
+	return $lead . ( '' !== $tail ? ' – ' . $tail : '' );
 }
 
 /** The search phrase a neighborhood, craving or "with" page answers. */
