@@ -283,11 +283,12 @@ function ltef_bing_page() {
 	} else {
 		$seen = ltef_bing_sum( gmdate( 'Y-m-d', strtotime( '-90 days' ) ), gmdate( 'Y-m-d' ) );
 		uasort( $vol, function ( $a, $b ) { return $b['avg'] - $a['avg']; } );
-		echo '<p class="description">US searches a week on Bing, averaged over the last ' . esc_html( (string) max( array_column( $vol, 'weeks' ) ) ) . ' weeks. “Broad” also counts longer searches that contain the words. Updated ' . esc_html( wp_date( 'M j', (int) get_option( 'ltef_bing_volume_at' ) ) ) . '.</p>';
+		echo '<p class="description">US searches a week on Bing, averaged over the last ' . esc_html( (string) max( array_column( $vol, 'weeks' ) ) ) . ' weeks. “Broad” also counts longer searches that contain the words. Bing gives no number for keywords searched too rarely. Updated ' . esc_html( wp_date( 'M j', (int) get_option( 'ltef_bing_volume_at' ) ) ) . '.</p>';
 		echo '<table class="widefat striped" style="max-width:900px"><thead><tr><th>Keyword</th><th>Searches a week</th><th>Broad</th><th>Last week</th><th>Site shows on Bing (90 days)</th></tr></thead><tbody>';
 		foreach ( $vol as $k => $v ) {
 			$s = $seen[ $k ] ?? null;
-			echo '<tr><td>' . esc_html( $k ) . '</td><td>' . (int) $v['avg'] . '</td><td>' . (int) $v['broad'] . '</td><td>' . (int) $v['last'] . '</td><td>' . ( $s ? esc_html( 'Yes, position ' . number_format( $s['pos'], 1 ) ) : 'Not yet' ) . '</td></tr>';
+			$few = empty( $v['weeks'] );
+			echo '<tr><td>' . esc_html( $k ) . '</td><td>' . ( $few ? '<span class="description">Too few to report</span>' : (int) $v['avg'] ) . '</td><td>' . ( $few ? '—' : (int) $v['broad'] ) . '</td><td>' . ( $few ? '—' : (int) $v['last'] ) . '</td><td>' . ( $s ? esc_html( 'Yes, position ' . number_format( $s['pos'], 1 ) ) : 'Not yet' ) . '</td></tr>';
 		}
 		echo '</tbody></table>';
 	}
