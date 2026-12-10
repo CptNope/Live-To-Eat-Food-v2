@@ -552,6 +552,97 @@ function ltef_si_analysis_content( $html, $post_id, $builder = '' ) {
 }
 add_filter( 'jat_search_intel_builder_content', 'ltef_si_analysis_content', 10, 3 );
 
+/* ------------------------------------------------------------------ What JAT reads about a place */
+
+/**
+ * A place's AI summary and entities come from its listing, so they stay right when the listing changes
+ * and nobody types them twice. Its title, for JAT's scorer only: the scorer otherwise checks the bare
+ * place name ("Woo Jung") instead of the title the page really shows. Anything typed into Search
+ * Intel's own fields still wins.
+ */
+function ltef_si_place_meta( $value, $post_id, $key, $single ) {
+	static $busy = false;
+	if ( $busy || null !== $value || ! in_array( $key, array( '_jat_search_intel_title', '_jat_search_intel_ai_summary', '_jat_search_intel_entities' ), true ) || 'ltef_place' !== get_post_type( $post_id ) ) {
+		return $value;
+	}
+	if ( '_jat_search_intel_title' === $key ) {
+		$scorer = false;
+		foreach ( debug_backtrace( DEBUG_BACKTRACE_IGNORE_ARGS, 12 ) as $f ) { // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_debug_backtrace -- only to tell JAT's scorer from the page's own title
+			if ( 'JAT_Search_Intel\Content_Analyzer' === ( $f['class'] ?? '' ) ) {
+				$scorer = true;
+				break;
+			}
+		}
+		if ( ! $scorer ) {
+			return $value;
+		}
+	}
+	$busy   = true;
+	$stored = get_post_meta( $post_id, $key, true );
+	$busy   = false;
+	if ( ! empty( $stored ) ) {
+		return $value;
+	}
+	if ( '_jat_search_intel_title' === $key ) {
+		$v = ltef_title_with_site( ltef_place_seo_title( $post_id ) );
+	} elseif ( '_jat_search_intel_ai_summary' === $key ) {
+		$v = ltef_si_place_summary( $post_id );
+	} else {
+		$v = ltef_si_place_entities( $post_id );
+	}
+	return ( '' === $v || array() === $v ) ? $value : array( $v );
+}
+add_filter( 'get_post_metadata', 'ltef_si_place_meta', 10, 4 );
+
+/** "Woo Jung (Korean) is at 174 W Main St, Ayer, MA. Tina Vo of Live to Eat Food ate here in October 2026…" */
+function ltef_si_place_summary( $post_id ) {
+	$name  = html_entity_decode( get_the_title( $post_id ), ENT_QUOTES, 'UTF-8' );
+	$eat   = 'eat' === ltef_place_kind( $post_id );
+	$what  = rtrim( trim( html_entity_decode( (string) ltef_meta( $post_id, 'cuisine' ), ENT_QUOTES, 'UTF-8' ) ), '. ' );
+	$addr  = (string) ltef_meta( $post_id, 'address' );
+	$town  = (string) ltef_meta( $post_id, 'town' );
+	$where = '' !== $addr ? ' is at ' . $addr . ', ' . ltef_town_state( $town ) : ( '' !== $town ? ' is in ' . ltef_town_state( $town ) : '' );
+	$out   = array( $name . ( '' !== $what ? ' (' . $what . ')' : '' ) . ( $where ? $where : ' is listed on Live to Eat Food' ) . '.' );
+	if ( function_exists( 'ltef_place_closed' ) && ltef_place_closed( $post_id ) ) {
+		$out[] = 'It has closed.';
+	}
+	if ( ltef_tina_owns( $post_id ) ) {
+		$out[] = 'It is Tina Vo’s own business.';
+	} elseif ( ltef_tina_ate( $post_id ) ) {
+		list( $n, $last ) = ltef_place_visits( $post_id );
+		$dish  = rtrim( trim( html_entity_decode( (string) ltef_meta( $post_id, 'dish' ), ENT_QUOTES, 'UTF-8' ) ), '. ' );
+		$out[] = 'Tina Vo of Live to Eat Food ' . ( $eat ? 'ate here' : 'visited' ) . ( $last ? ( $n > 1 ? ', most recently in ' : ' in ' ) . ltef_month_long( $last ) : '' ) . ( '' !== $dish && $eat ? ', and ordered ' . $dish : '' ) . '.';
+		$verdict = (string) ltef_meta( $post_id, 'verdict' );
+		if ( 'favorite' === $verdict || 'dont-miss' === $verdict ) {
+			$out[] = 'She marked it ' . ( 'favorite' === $verdict ? 'a Favorite' : 'Must try' ) . '.';
+		}
+		$quote = trim( (string) ltef_meta( $post_id, 'tina_quote' ) );
+		if ( '' !== $quote ) {
+			$out[] = 'In her video she says: “' . $quote . '”';
+		}
+	} else {
+		$out[] = 'Tina Vo of Live to Eat Food hasn’t posted from here yet.';
+	}
+	return implode( ' ', $out );
+}
+
+/** The town, the kind of food or place, and Tina when she has been: what the page is about besides the business itself. */
+function ltef_si_place_entities( $post_id ) {
+	$out  = array();
+	$town = (string) ltef_meta( $post_id, 'town' );
+	if ( '' !== $town ) {
+		$out[] = array( 'name' => ltef_town_state( $town ), 'type' => 'Place', 'url' => '' );
+	}
+	$what = rtrim( trim( html_entity_decode( (string) ltef_meta( $post_id, 'cuisine' ), ENT_QUOTES, 'UTF-8' ) ), '. ' );
+	if ( '' !== $what ) {
+		$out[] = array( 'name' => $what, 'type' => 'Thing', 'url' => '' );
+	}
+	if ( ltef_tina_owns( $post_id ) || ltef_tina_ate( $post_id ) ) {
+		$out[] = array( 'name' => 'Tina Vo', 'type' => 'Person', 'url' => home_url( '/tina/' ) );
+	}
+	return $out;
+}
+
 /* ------------------------------------------------------------------ Robots and hand-set titles */
 
 /**
