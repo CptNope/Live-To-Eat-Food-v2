@@ -331,7 +331,7 @@ function ltef_place_facts( $post_id ) {
 		$rows[] = array( 'Town', $town );
 	}
 	$hours = ltef_meta( $post_id, 'hours' );
-	$rows[] = array( 'Hours', $hours ? $hours . ( ltef_meta( $post_id, 'hours_checked' ) ? ' (checked ' . date_i18n( 'M j', strtotime( ltef_meta( $post_id, 'hours_checked' ) ) ) . ')' : '' ) : 'Not checked yet. Call ahead.' );
+	$rows[] = $hours ? array( 'Hours', ltef_hours_html( $hours, ltef_meta( $post_id, 'hours_checked' ) ), true ) : array( 'Hours', 'Not checked yet. Call ahead.' );
 	if ( ltef_meta( $post_id, 'phone' ) ) {
 		$rows[] = array( 'Phone', ltef_meta( $post_id, 'phone' ) );
 	}
@@ -341,7 +341,7 @@ function ltef_place_facts( $post_id ) {
 	$rows = array_merge( $rows, ltef_place_specials_rows( $post_id ) );
 	$dl = '';
 	foreach ( $rows as $r ) {
-		$dl .= '<div><dt>' . esc_html( $r[0] ) . '</dt><dd>' . esc_html( $r[1] ) . '</dd></div>';
+		$dl .= '<div><dt>' . esc_html( $r[0] ) . '</dt><dd>' . ( empty( $r[2] ) ? esc_html( $r[1] ) : $r[1] ) . '</dd></div>'; // A third item marks HTML built and escaped already (the hours table).
 	}
 	$facts = array_filter( array_map( 'trim', preg_split( '/\r\n|\r|\n/', (string) ltef_meta( $post_id, 'facts' ) ) ) );
 	$worth = $facts ? '<div class="facts-worth"><h3 class="h-s">Worth knowing</h3><ul class="facts-list">' . implode( '', array_map( function ( $f ) { return '<li>' . esc_html( $f ) . '</li>'; }, $facts ) ) . '</ul></div>' : '';
@@ -404,7 +404,7 @@ function ltef_place_qa_items( $post_id ) {
 	if ( '' !== $what ) {
 		$qa[] = array( $eat ? 'What kind of food does ' . $name . ' serve?' : 'What kind of place is ' . $name . '?', $what );
 	}
-	$hours = (string) preg_replace( '/\s*[\r\n]+\s*/', '; ', (string) ltef_meta( $post_id, 'hours' ) );
+	$hours = ltef_hours_sentence( (string) ltef_meta( $post_id, 'hours' ) );
 	if ( '' !== $hours ) {
 		$checked = (string) ltef_meta( $post_id, 'hours_checked' );
 		$qa[]    = array( 'When is ' . $name . ' open?', ltef_sentence( $hours ) . ( $checked ? ' Last checked ' . date_i18n( 'F j, Y', strtotime( $checked ) ) . '.' : '' ) );
@@ -1089,7 +1089,7 @@ function ltef_job_facts( $post_id ) {
 	);
 	$dl = '';
 	foreach ( $rows as $r ) {
-		$dl .= '<div><dt>' . esc_html( $r[0] ) . '</dt><dd>' . esc_html( $r[1] ) . '</dd></div>';
+		$dl .= '<div><dt>' . esc_html( $r[0] ) . '</dt><dd>' . ( empty( $r[2] ) ? esc_html( $r[1] ) : $r[1] ) . '</dd></div>'; // A third item marks HTML built and escaped already (the hours table).
 	}
 	$how = (string) ltef_meta( $post_id, 'how_to_apply' );
 	if ( '' !== $how ) {
