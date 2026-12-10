@@ -587,6 +587,49 @@ function ltef_block_verdicts() {
 	return ltef_wrap( '<div class="ltef-verdicts">' . ltef_verdict_html( 'favorite' ) . ltef_verdict_html( 'dont-miss' ) . '</div><p>No stars and no scores. When a place or a dish really gets her, Tina marks it <strong>Favorite</strong> (the star: she keeps going back) or <strong>Must try</strong> (the target: order this one). Most places get neither, and that’s fine: the post and her words say the rest. Only Tina gives them, only for meals she ate, and nothing pays for one.</p>', 'verdicts-row' );
 }
 
+/**
+ * Kinds of food for the Roulette's "Kind of food" picker, read from each place's food type ("Korean and
+ * sushi" counts as Korean and as Sushi). A place can be in more than one.
+ */
+function ltef_food_groups() {
+	return array(
+		'breakfast' => array( 'Breakfast and brunch', 'breakfast|brunch|diner|bagel|pancake|waffle|crepe|crêpe' ),
+		'coffee'    => array( 'Coffee and bakery', 'coffee|caf[eé]|bakery|donut|doughnut|pastry|pastries|bake ?shop' ),
+		'pizza'     => array( 'Pizza', 'pizza|flatbread' ),
+		'italian'   => array( 'Italian', 'italian|pasta|trattoria' ),
+		'american'  => array( 'Burgers and American', 'american|burger|grill|pub|tavern|hot dog|chicken|wings|drive-in|soul food|cajun|new england' ),
+		'sandwich'  => array( 'Sandwiches and delis', 'sandwich|deli|\\bsubs?\\b|grinder|bagel|panini' ),
+		'mexican'   => array( 'Mexican and Latin', 'mexican|taco|taqueria|burrito|latin|brazil|salvador|colombia|puerto ric|dominican|peru|cuban|caribbean|jamaica|venezuel|empanada' ),
+		'japanese'  => array( 'Sushi and Japanese', 'sushi|japan|ramen|udon|hibachi|izakaya|pok[eé]|teriyaki|shabu|omakase|hand roll' ),
+		'chinese'   => array( 'Chinese', 'chinese|dim sum|hot pot|szechuan|sichuan|dumpling|cantonese|taiwan' ),
+		'korean'    => array( 'Korean', 'korean|kbbq|bibimbap' ),
+		'thai'      => array( 'Thai and Vietnamese', 'thai|vietnam|ph[oở]\\b|banh|bánh|lao' ),
+		'indian'    => array( 'Indian and Nepali', 'indian|nepal|himalay|tandoor|curry' ),
+		'mideast'   => array( 'Middle Eastern and Greek', 'mediterranean|greek|leban|middle east|shawarma|falafel|turkish|persian|gyro|kebab|halal' ),
+		'seafood'   => array( 'Seafood', 'seafood|fish|lobster|oyster|clam|crab|boil' ),
+		'bbq'       => array( 'Barbecue and steak', 'barbecue|bbq|smokehouse|steak' ),
+		'sweets'    => array( 'Ice cream and sweets', 'ice cream|gelato|dessert|froz|cookie|cupcake|candy|chocolate|sweet|creamery' ),
+		'boba'      => array( 'Bubble tea and smoothies', 'bubble tea|boba|tea house|fruit tea|matcha|smoothie|shakes|acai|açaí|juice' ),
+		'drinks'    => array( 'Bars and breweries', '\\bbar\\b|brewery|brewing|taproom|cocktail|wine|pub|speakeasy|beer garden|lounge' ),
+		'veg'       => array( 'Vegan and vegetarian', 'vegan|vegetarian|plant.based' ),
+	);
+}
+
+/** The kinds of food a place counts as, from its food type. */
+function ltef_place_food_groups( $post_id ) {
+	$what = strtolower( html_entity_decode( (string) ltef_meta( $post_id, 'cuisine' ), ENT_QUOTES, 'UTF-8' ) );
+	if ( '' === $what ) {
+		return array();
+	}
+	$out = array();
+	foreach ( ltef_food_groups() as $key => $g ) {
+		if ( preg_match( '/' . $g[1] . '/u', $what ) ) {
+			$out[] = $key;
+		}
+	}
+	return $out;
+}
+
 function ltef_block_roulette() {
 	$places = get_posts( array( 'post_type' => 'ltef_place', 'post_status' => 'publish', 'numberposts' => -1 ) );
 	$data   = array();
@@ -619,6 +662,7 @@ function ltef_block_roulette() {
 			'bg'       => 'var(--' . ltef_place_field( $p->ID ) . ')',
 			'cravings' => ( $cr && ! is_wp_error( $cr ) ) ? wp_list_pluck( $cr, 'slug' ) : array(),
 			'with'     => ( $wi && ! is_wp_error( $wi ) ) ? wp_list_pluck( $wi, 'slug' ) : array(),
+			'food'     => ltef_place_food_groups( $p->ID ),
 		);
 	}
 	$chips = function ( $attr, $items ) {
@@ -648,12 +692,20 @@ function ltef_block_roulette() {
 	foreach ( $towns as $t => $n ) {
 		$town_opts .= '<option value="' . esc_attr( $t ) . '">' . esc_html( $t ) . '</option>';
 	}
+	// Kinds of food with at least 3 places on the wheel, in the order above.
+	$food_n    = array_count_values( array_merge( array(), ...array_map( function ( $d ) { return $d['food']; }, $data ?: array( array( 'food' => array() ) ) ) ) );
+	$food_opts = '<option value="">Any kind</option>';
+	foreach ( ltef_food_groups() as $key => $g ) {
+		if ( ( $food_n[ $key ] ?? 0 ) >= 3 ) {
+			$food_opts .= '<option value="' . esc_attr( $key ) . '">' . esc_html( $g[0] ) . '</option>';
+		}
+	}
 	$wheel = function_exists( 'get_theme_file_uri' ) ? get_theme_file_uri( 'assets/img/stickers/roulette-wheel.svg' ) : '';
 	$ptr   = function_exists( 'get_theme_file_uri' ) ? get_theme_file_uri( 'assets/img/stickers/roulette-pointer.svg' ) : '';
 	$html  = '<div class="roul" data-roulette>'
 		. '<div class="roul-left"><div class="roul-result" aria-live="polite">'
 		. '<div class="roul-card roul-card--wait" data-state="spinning" hidden><p class="h-m">Spinning…</p><p>Picking from <span data-f="count"></span> places.</p></div>'
-		. '<div class="roul-card roul-card--none" data-state="nomatch" hidden><p class="h-m">Nothing on the wheel for that yet.</p><p>Try another town or craving, say anyone’s coming, or spin from all restaurants.</p></div>'
+		. '<div class="roul-card roul-card--none" data-state="nomatch" hidden><p class="h-m">Nothing on the wheel for that yet.</p><p>Try another town, kind of food or craving, say anyone’s coming, or spin from all restaurants.</p></div>'
 		. '<article class="roul-card roul-card--pick" data-state="pick" hidden><div class="roul-card__vid" data-roul-vid hidden></div><div class="roul-card__labels"><span class="ltef-lbl ltef-lbl--tina" data-if="tina">' . ltef_icon( 'pen' ) . 'Tina ate here · <span data-f="month"></span></span><span class="ltef-lbl ltef-lbl--notyet" data-if="notyet">Tina hasn’t been yet</span><span data-if="favorite" hidden>' . ltef_verdict_html( 'favorite' ) . '</span><span data-if="dont-miss" hidden>' . ltef_verdict_html( 'dont-miss' ) . '</span></div>'
 		. '<h2 class="roul-card__name" tabindex="-1" data-f="name"></h2><p class="meta" data-f="meta"></p>'
 		. '<div data-if="tina"><div class="ordered"><span class="ordered__ph" data-f="bg"><img src="" alt="" data-f="img" width="56" height="56"></span><span class="ordered__txt"><span class="ordered__k">What Tina ordered</span><span class="ordered__dish" data-f="dish"></span></span></div><p class="ltef-note">“<span data-f="quote"></span>”</p></div>'
@@ -661,6 +713,7 @@ function ltef_block_roulette() {
 		. '<div class="roul-card__acts"><a class="ltef-btn" href="#" data-f="maps" target="_blank" rel="noopener">' . ltef_icon( 'pin' ) . 'Get directions</a><a class="ltef-btn ltef-btn--alt" href="#" data-f="video" data-if="tina" target="_blank" rel="noopener">' . ltef_icon( 'play' ) . 'Watch Tina’s video</a><a class="ltef-btn ltef-btn--alt" href="#" data-f="href">See the place</a></div></article></div>'
 		. '<div class="roul-adjust"><div class="roul-group"><span class="roul-group__h">Spin from</span><div class="ltef-chips" role="group" aria-label="Which places">' . $chips( 'where', array( 'tina' => 'Where Tina ate', 'favorite' => 'Tina’s Favorites', 'dont-miss' => 'Must try', 'all' => 'All restaurants' ) ) . '</div></div>'
 		. '<div class="roul-group"><label class="roul-group__h" for="roul-town">In or near</label><select class="ltef-input roul-town" id="roul-town" data-roul-town>' . $town_opts . '</select></div>'
+		. '<div class="roul-group"><label class="roul-group__h" for="roul-food">Kind of food</label><select class="ltef-input roul-town" id="roul-food" data-roul-food>' . $food_opts . '</select></div>'
 		. '<div class="roul-group"><span class="roul-group__h">I’m in the mood for</span><div class="ltef-chips" role="group" aria-label="Craving">' . $chips( 'mood', $cravings ) . '</div></div>'
 		. '<div class="roul-group"><span class="roul-group__h">Who’s coming</span><div class="ltef-chips" role="group" aria-label="Who’s coming">' . $chips( 'with', $withs ) . '</div></div></div></div>'
 		. '<div class="roul-wheel"><div class="roul-wheel__disc"><img src="' . esc_url( $ptr ) . '" alt="" class="roul-pointer"><img src="' . esc_url( $wheel ) . '" alt="Restaurant Roulette wheel" data-wheel></div>'

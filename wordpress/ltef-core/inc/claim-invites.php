@@ -1,0 +1,217 @@
+<?php
+/**
+ * Claim invites: after Tina posts about a place, or a place gives something away with her, ask the
+ * business to claim its free listing. Places → Claim invites lists the ones worth asking (a visit in the
+ * last two months or a giveaway in the last month, nobody owns the listing yet, no claim waiting, not asked
+ * in the last six months). Each one sends with a click, to the address you type or saved before, with Tina
+ * as Reply-To, and is logged on the place. Places with only an Instagram get the same words to copy into a DM.
+ * Nothing goes out on its own.
+ *
+ * @package LTEF
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+const LTEF_INVITE_AGAIN_DAYS = 180;
+
+/** The link that opens the claim form with this place picked. */
+function ltef_claim_url( $place_id ) {
+	return add_query_arg( 'claim', (int) $place_id, home_url( '/for-restaurants/' ) ) . '#claim';
+}
+
+/** Whether a claim for the place is waiting or was ever sent. */
+function ltef_claim_sent( $place_id ) {
+	return (bool) get_posts(
+		array(
+			'post_type'   => 'ltef_submission',
+			'post_status' => array( 'publish', 'pending', 'draft', 'private', 'future' ),
+			'numberposts' => 1,
+			'fields'      => 'ids',
+			'meta_query'  => array( // phpcs:ignore WordPress.DB.SlowDBQuery
+				array( 'key' => 'ltef_form', 'value' => 'claim' ),
+				array( 'key' => 'ltef_claim_place', 'value' => (int) $place_id ),
+			),
+		)
+	);
+}
+
+/**
+ * Places worth inviting, newest reason first: [ place_id => array( 'why' => 'visit'|'giveaway', 'when' => 'Y-m-d', 'giveaway' => id ) ].
+ */
+function ltef_claim_candidates() {
+	$out    = array();
+	$cutoff = gmdate( 'Y-m', strtotime( ltef_today() . ' 12:00 -2 months' ) );
+	foreach ( get_posts( array( 'post_type' => 'ltef_place', 'post_status' => 'publish', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => 'ltef_tina_date', 'meta_compare' => '>=', 'meta_value' => $cutoff ) ) as $id ) { // phpcs:ignore WordPress.DB.SlowDBQuery
+		list( , $last ) = ltef_place_visits( $id );
+		$out[ $id ]     = array( 'why' => 'visit', 'when' => ( $last ? $last : (string) ltef_meta( $id, 'tina_date' ) ) . '-01', 'giveaway' => 0 );
+	}
+	// Repeat visits: the newest video can be in "more videos" while the main one is older.
+	foreach ( get_posts( array( 'post_type' => 'ltef_place', 'post_status' => 'publish', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => 'ltef_more_videos', 'meta_compare' => '!=', 'meta_value' => '' ) ) as $id ) { // phpcs:ignore WordPress.DB.SlowDBQuery
+		list( , $last ) = ltef_place_visits( $id );
+		if ( $last && $last >= $cutoff && ! isset( $out[ $id ] ) ) {
+			$out[ $id ] = array( 'why' => 'visit', 'when' => $last . '-01', 'giveaway' => 0 );
+		}
+	}
+	if ( function_exists( 'ltef_giveaways' ) ) {
+		$since = gmdate( 'Y-m-d', strtotime( ltef_today() . ' 12:00 -30 days' ) );
+		foreach ( ltef_giveaways( array( 'running', 'soon', 'ended' ) ) as $g ) {
+			$place = (int) ltef_meta( $g->ID, 'place' );
+			$start = (string) ltef_meta( $g->ID, 'start' );
+			if ( $place && ( '' === $start || $start >= $since || 'ended' !== ltef_giveaway_state( $g->ID ) ) ) {
+				$out[ $place ] = array( 'why' => 'giveaway', 'when' => $start ? $start : ltef_today(), 'giveaway' => $g->ID );
+			}
+		}
+	}
+	foreach ( array_keys( $out ) as $id ) {
+		$asked = (int) get_post_meta( $id, 'ltef_claim_invited', true );
+		if ( 'publish' !== get_post_status( $id )
+			|| ( function_exists( 'ltef_place_closed' ) && ltef_place_closed( $id ) )
+			|| ltef_tina_owns( $id )
+			|| ( function_exists( 'ltef_owner_emails' ) && ltef_owner_emails( $id ) )
+			|| ltef_claim_sent( $id )
+			|| ( $asked && $asked > time() - LTEF_INVITE_AGAIN_DAYS * DAY_IN_SECONDS ) ) {
+			unset( $out[ $id ] );
+		}
+	}
+	uasort( $out, function ( $a, $b ) { return strcmp( $b['when'], $a['when'] ); } );
+	return $out;
+}
+
+/** The invite for a place: array( subject, email body, Instagram DM ). */
+function ltef_claim_invite( $place_id, $reason ) {
+	$name  = html_entity_decode( get_the_title( $place_id ), ENT_QUOTES, 'UTF-8' );
+	$page  = get_permalink( $place_id );
+	$claim = ltef_claim_url( $place_id );
+	if ( 'giveaway' === $reason['why'] && $reason['giveaway'] ) {
+		$subject = 'Thanks for the giveaway: claim ' . $name . '’s free listing on Live to Eat Food';
+		$open    = 'Thanks for teaming up with Tina Vo on the giveaway (' . html_entity_decode( get_the_title( $reason['giveaway'] ), ENT_QUOTES, 'UTF-8' ) . '). ' . $name . ' has its own page on Live to Eat Food:';
+	} else {
+		$subject = 'Tina posted about ' . $name . ': claim your free listing on Live to Eat Food';
+		$video   = function_exists( 'ltef_video_sources' ) && ltef_video_sources( $place_id );
+		$open    = 'Tina Vo of Live to Eat Food posted about ' . $name . ' in ' . ltef_month_long( substr( $reason['when'], 0, 7 ) ) . '. ' . $name . ' has its own page on the site' . ( $video ? ' with her video' : '' ) . ':';
+	}
+	$body = implode(
+		"\n",
+		array(
+			'Hi ' . $name . ' team,',
+			'',
+			$open,
+			$page,
+			'',
+			'The listing is free to claim. Once it’s yours, you can keep your hours, links and menu up to date yourself, and add a short note from the owner.',
+			'',
+			'Claim it here:',
+			$claim,
+			'',
+			'Before a claim goes through, Tina checks it by calling the number on the listing.',
+			'',
+			'Any questions? Just reply to this email.',
+			'',
+			'Live to Eat Food',
+			home_url( '/' ),
+		)
+	);
+	$dm = 'Hi ' . $name . '! ' . $name . ' has a page on Live to Eat Food' . ( 'giveaway' === $reason['why'] ? ', thanks for the giveaway with Tina' : ' with Tina’s video' ) . ': ' . $page . "\n\n" . 'It’s free to claim, so you can keep your hours, links and menu up to date yourself: ' . $claim;
+	return array( $subject, $body, $dm );
+}
+
+/** Send one invite and log it on the place. Returns '' or what went wrong. */
+function ltef_claim_send( $place_id, $to, $reason ) {
+	$to = sanitize_email( $to );
+	if ( ! is_email( $to ) ) {
+		return 'That email address doesn’t look right.';
+	}
+	list( $subject, $body ) = ltef_claim_invite( $place_id, $reason );
+	if ( ! wp_mail( $to, $subject, $body, array( 'Reply-To: Tina at Live to Eat Food <tina@livetoeatfoodie.com>' ) ) ) {
+		return 'The email didn’t send. Check Review queue → Email.';
+	}
+	update_post_meta( $place_id, 'ltef_biz_email', $to );
+	update_post_meta( $place_id, 'ltef_claim_invited', time() );
+	$log   = array_values( array_filter( (array) get_post_meta( $place_id, 'ltef_claim_invites', true ), 'is_array' ) );
+	$log[] = array( 'at' => time(), 'to' => $to, 'why' => $reason['why'], 'by' => get_current_user_id(), 'subject' => $subject );
+	update_post_meta( $place_id, 'ltef_claim_invites', $log );
+	return '';
+}
+
+/* ------------------------------------------------------------------ The screen */
+
+add_action(
+	'admin_menu',
+	function () {
+		$n = get_transient( 'ltef_claim_count' );
+		if ( false === $n ) {
+			$n = count( ltef_claim_candidates() );
+			set_transient( 'ltef_claim_count', $n, 15 * MINUTE_IN_SECONDS );
+		}
+		add_submenu_page( 'edit.php?post_type=ltef_place', 'Claim invites', 'Claim invites' . ( $n ? ' <span class="awaiting-mod">' . (int) $n . '</span>' : '' ), 'edit_others_posts', 'ltef-claim-invites', 'ltef_claim_page' );
+	},
+	21
+);
+
+add_action(
+	'admin_post_ltef_claim_invite',
+	function () {
+		$id = isset( $_POST['place'] ) ? absint( $_POST['place'] ) : 0;
+		check_admin_referer( 'ltef_claim_invite_' . $id );
+		if ( ! $id || ! current_user_can( 'edit_post', $id ) || 'ltef_place' !== get_post_type( $id ) ) {
+			wp_die( 'Not allowed.' );
+		}
+		$back = admin_url( 'edit.php?post_type=ltef_place&page=ltef-claim-invites' );
+		delete_transient( 'ltef_claim_count' );
+		$do   = isset( $_POST['do'] ) ? sanitize_key( wp_unslash( $_POST['do'] ) ) : '';
+		if ( 'skip' === $do ) {
+			update_post_meta( $id, 'ltef_claim_invited', time() );
+			wp_safe_redirect( add_query_arg( 'ltef_done', 'skipped', $back ) );
+			exit;
+		}
+		$c      = ltef_claim_candidates();
+		$reason = $c[ $id ] ?? array( 'why' => 'visit', 'when' => ltef_today(), 'giveaway' => 0 );
+		$err    = ltef_claim_send( $id, isset( $_POST['to'] ) ? wp_unslash( $_POST['to'] ) : '', $reason ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitize_email in ltef_claim_send
+		wp_safe_redirect( add_query_arg( $err ? array( 'ltef_err' => rawurlencode( $err ) ) : array( 'ltef_done' => 'sent' ), $back ) );
+		exit;
+	}
+);
+
+function ltef_claim_page() {
+	if ( ! current_user_can( 'edit_others_posts' ) ) {
+		return;
+	}
+	echo '<div class="wrap ltef-review"><h1>Claim invites</h1>';
+	echo '<p class="ltef-lede">Places Tina posted about in the last two months, or that gave something away with her in the last month, whose listing nobody has claimed yet. Each invite says what happened, links to the place’s page, and asks them to claim it for free. Nothing goes out until you press Send. Replies go to Tina.</p>';
+	$done = isset( $_GET['ltef_done'] ) ? sanitize_key( wp_unslash( $_GET['ltef_done'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$err  = isset( $_GET['ltef_err'] ) ? sanitize_text_field( wp_unslash( $_GET['ltef_err'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	if ( $done ) {
+		echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( 'sent' === $done ? 'Invite sent and logged on the place.' : 'Skipped. It won’t come back for six months.' ) . '</p></div>';
+	}
+	if ( $err ) {
+		echo '<div class="notice notice-error"><p>' . esc_html( $err ) . '</p></div>';
+	}
+	$list = ltef_claim_candidates();
+	if ( ! $list ) {
+		echo '<p>Nobody to invite right now. Places show up here after Tina’s next video or giveaway.</p></div>';
+		return;
+	}
+	echo '<table class="widefat striped"><thead><tr><th scope="col">Place</th><th scope="col">Why now</th><th scope="col">Send to</th><th scope="col">The invite</th></tr></thead><tbody>';
+	foreach ( $list as $id => $r ) {
+		list( $subject, $body, $dm ) = ltef_claim_invite( $id, $r );
+		$why    = 'giveaway' === $r['why'] ? 'Giveaway: ' . html_entity_decode( get_the_title( $r['giveaway'] ), ENT_QUOTES, 'UTF-8' ) . ( function_exists( 'ltef_giveaway_day' ) ? ' (' . ltef_giveaway_day( $r['when'] ) . ')' : '' ) : 'Tina’s video, ' . ltef_month_long( substr( $r['when'], 0, 7 ) );
+		$ig     = (string) get_post_meta( $id, 'ltef_ig_handle', true );
+		$web    = (string) ltef_meta( $id, 'website' );
+		$links  = array();
+		if ( $ig ) {
+			$links[] = '<a href="' . esc_url( 'https://www.instagram.com/' . rawurlencode( ltrim( $ig, '@' ) ) . '/' ) . '" target="_blank" rel="noopener">@' . esc_html( ltrim( $ig, '@' ) ) . '</a>';
+		}
+		if ( $web ) {
+			$links[] = '<a href="' . esc_url( $web ) . '" target="_blank" rel="noopener">Website</a> (for their email)';
+		}
+		echo '<tr><td><strong><a href="' . esc_url( get_edit_post_link( $id ) ) . '">' . esc_html( get_the_title( $id ) ) . '</a></strong><br><a href="' . esc_url( get_permalink( $id ) ) . '" target="_blank" rel="noopener">View page</a></td>'
+			. '<td>' . esc_html( $why ) . '</td>'
+			. '<td><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:grid;gap:6px;max-width:300px"><input type="hidden" name="action" value="ltef_claim_invite"><input type="hidden" name="place" value="' . (int) $id . '">' . wp_nonce_field( 'ltef_claim_invite_' . $id, '_wpnonce', true, false )
+			. '<label class="screen-reader-text" for="ltef-ci-' . (int) $id . '">Business email for ' . esc_attr( get_the_title( $id ) ) . '</label><input type="email" id="ltef-ci-' . (int) $id . '" name="to" class="regular-text" placeholder="owner@business.com" value="' . esc_attr( (string) get_post_meta( $id, 'ltef_biz_email', true ) ) . '">'
+			. '<span><button class="button button-primary" name="do" value="send">Send invite</button> <button class="button" name="do" value="skip" formnovalidate>Skip</button></span>'
+			. ( $links ? '<span class="description">' . implode( ' · ', $links ) . '</span>' : '' ) . '</form></td>'
+			. '<td><details><summary>Read the email</summary><p><strong>' . esc_html( $subject ) . '</strong></p><pre style="white-space:pre-wrap;font:inherit;margin:0">' . esc_html( $body ) . '</pre></details>'
+			. '<details><summary>Instagram message</summary><textarea readonly rows="5" class="large-text" onfocus="this.select()">' . esc_textarea( $dm ) . '</textarea><p class="description">Click in the box and copy. After you send the DM, press Skip so it leaves the list.</p></details></td></tr>';
+	}
+	echo '</tbody></table></div>';
+}

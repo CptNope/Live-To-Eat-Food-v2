@@ -207,14 +207,14 @@
 	if ( R ) {
 		var data = [];
 		try { data = JSON.parse( R.querySelector( '[data-roulette-places]' ).textContent ); } catch ( e ) {}
-		var st = { where: 'tina', mood: '', with: '', town: '', turn: 0, pick: null, spinning: false };
+		var st = { where: 'tina', mood: '', with: '', town: '', food: '', turn: 0, pick: null, spinning: false };
 		var wheel = R.querySelector( '[data-wheel]' ), btn = R.querySelector( '[data-spin]' ), label = R.querySelector( '[data-spin-label]' );
 		var states = {}; $$( '[data-state]', R ).forEach( function ( s ) { states[ s.getAttribute( 'data-state' ) ] = s; } );
 		var show = function ( name ) { Object.keys( states ).forEach( function ( k ) { states[ k ].hidden = k !== name; } ); };
 		var pool = function () {
 			return data.filter( function ( p ) {
 				var where = st.where === 'all' || ( st.where === 'tina' ? p.tina : p.verdict === st.where );
-				return where && ( ! st.town || p.town === st.town ) && ( ! st.mood || p.cravings.indexOf( st.mood ) > -1 ) && ( ! st.with || p.with.indexOf( st.with ) > -1 );
+				return where && ( ! st.town || p.town === st.town ) && ( ! st.food || ( p.food || [] ).indexOf( st.food ) > -1 ) && ( ! st.mood || p.cravings.indexOf( st.mood ) > -1 ) && ( ! st.with || p.with.indexOf( st.with ) > -1 );
 			} );
 		};
 		var fill = function ( f, v ) { $$( '[data-f="' + f + '"]', R ).forEach( function ( el ) { el.textContent = v || ''; } ); };
@@ -227,6 +227,11 @@
 					if ( states.nomatch && ! states.nomatch.hidden ) show( '' );
 				} );
 			} );
+		} );
+		var foodSel = R.querySelector( '[data-roul-food]' );
+		if ( foodSel ) foodSel.addEventListener( 'change', function () {
+			st.food = foodSel.value;
+			if ( states.nomatch && ! states.nomatch.hidden ) show( '' );
 		} );
 		var townSel = R.querySelector( '[data-roul-town]' );
 		if ( townSel ) townSel.addEventListener( 'change', function () {
@@ -431,6 +436,48 @@
 			} );
 		}
 	}
+	// Hours on a place page: pick out today and say whether it's open now, in Worcester time. Done here
+	// because the page is cached; without script the table still shows every day.
+	$$( '.hours' ).forEach( function ( box ) {
+		var parts, now, day, mins;
+		try {
+			parts = {};
+			new Intl.DateTimeFormat( 'en-US', { timeZone: 'America/New_York', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' } )
+				.formatToParts( new Date() ).forEach( function ( p ) { parts[ p.type ] = p.value; } );
+			day = [ 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun' ].indexOf( parts.weekday );
+			mins = ( parseInt( parts.hour, 10 ) % 24 ) * 60 + parseInt( parts.minute, 10 );
+		} catch ( e ) { return; }
+		if ( day < 0 ) return;
+		var rowFor = function ( d ) {
+			return [].filter.call( box.querySelectorAll( 'tr[data-days]' ), function ( tr ) { return tr.getAttribute( 'data-days' ).split( ',' ).indexOf( String( d ) ) > -1; } )[ 0 ];
+		};
+		var today = rowFor( day );
+		if ( ! today ) return;
+		today.classList.add( 'is-today' );
+		var label = function ( m ) {
+			m = m % 1440;
+			if ( 0 === m ) return 'midnight';
+			if ( 720 === m ) return 'noon';
+			var h = Math.floor( m / 60 ), mm = m % 60;
+			return ( h % 12 || 12 ) + ( mm ? ':' + ( mm < 10 ? '0' : '' ) + mm : '' ) + ( h >= 12 ? 'pm' : 'am' );
+		};
+		var span = function ( tr ) {
+			if ( ! tr || ! tr.hasAttribute( 'data-open' ) ) return null;
+			var o = +tr.getAttribute( 'data-open' ), c = +tr.getAttribute( 'data-close' );
+			return [ o, c <= o ? c + 1440 : c ];
+		};
+		var t = span( today ), y = span( rowFor( ( day + 6 ) % 7 ) ), msg = '';
+		if ( y && y[1] > 1440 && mins < y[1] - 1440 ) msg = 'Open now, until ' + label( y[1] ); // Still open from last night.
+		else if ( t && mins >= t[0] && mins < t[1] ) msg = 'Open now, until ' + label( t[1] );
+		else if ( t && mins < t[0] ) msg = 'Closed now, opens at ' + label( t[0] );
+		else if ( t || today.hasAttribute( 'data-closed' ) ) msg = 'Closed now';
+		var out = box.querySelector( '.hours__now' );
+		if ( msg && out ) {
+			out.textContent = msg;
+			out.className = 'hours__now ' + ( 0 === msg.indexOf( 'Open' ) ? 'is-open' : 'is-closed' );
+			out.hidden = false;
+		}
+	} );
 	// A paid ad with several approved lines shows one at random on each visit (the page is cached, so the
 	// browser picks; without script the first line stays).
 	$$( '[data-ltef-lines]' ).forEach( function ( el ) {
