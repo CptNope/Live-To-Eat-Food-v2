@@ -311,6 +311,7 @@ function ltef_compose_box() {
 		. '<p><label for="ltef-ct">To</label><br><input type="email" id="ltef-ct" name="to" class="large-text" required></p>'
 		. '<p><label for="ltef-cs">Subject</label><br><input type="text" id="ltef-cs" name="subject" class="large-text" required></p>'
 		. '<p><label for="ltef-cm">Message</label><br><textarea id="ltef-cm" name="message" rows="16" class="large-text" required></textarea></p>'
+		. ( count( ltef_reply_team() ) > 1 ? '<p><label class="ltef-check"><input type="checkbox" name="team" value="1" checked> CC the team (' . esc_html( implode( ', ', array_keys( ltef_reply_team() ) ) ) . '), so everyone sees their reply when they Reply All</label></p>' : '' )
 		. '<p><button class="button button-primary">Send email</button></p></form>'
 		. ( $list ? '<p><strong>Recently sent from here</strong></p><ul>' . $list . '</ul>' : '' );
 }
@@ -346,6 +347,17 @@ add_action(
 			'htmlContent' => ltef_mail_text_to_html( $message ),
 			'tags'        => array( 'site-email' ),
 		);
+		$cc = array();
+		if ( ! empty( $_POST['team'] ) ) {
+			foreach ( ltef_reply_team() as $email => $name ) {
+				if ( $email !== $from && strtolower( $to ) !== $email ) {
+					$cc[] = array( 'email' => $email, 'name' => $name );
+				}
+			}
+		}
+		if ( $cc ) {
+			$payload['cc'] = $cc; // visible, so Reply All reaches the whole team
+		}
 		if ( strtolower( $to ) !== $from ) {
 			$payload['bcc'] = array( array( 'email' => $from ) );
 		}
@@ -354,8 +366,8 @@ add_action(
 			$back( 'Not sent. ' . ltef_brevo_error( $res ) );
 		}
 		$log   = array_values( array_filter( (array) get_option( 'ltef_compose_log', array() ), 'is_array' ) );
-		$log[] = array( 'at' => time(), 'from' => $from, 'to' => $to, 'subject' => $subject, 'by' => get_current_user_id(), 'id' => $res[1]['messageId'] ?? '' );
+		$log[] = array( 'at' => time(), 'from' => $from, 'to' => $to, 'cc' => implode( ', ', wp_list_pluck( $cc, 'email' ) ), 'subject' => $subject, 'by' => get_current_user_id(), 'id' => $res[1]['messageId'] ?? '' );
 		update_option( 'ltef_compose_log', array_slice( $log, -30 ), false );
-		$back( 'Sent to ' . $to . ' from ' . $from . ' through Brevo. You got a copy.' );
+		$back( 'Sent to ' . $to . ( $cc ? ', copying ' . implode( ', ', wp_list_pluck( $cc, 'email' ) ) : '' ) . ', from ' . $from . ' through Brevo. You got a copy.' );
 	}
 );
