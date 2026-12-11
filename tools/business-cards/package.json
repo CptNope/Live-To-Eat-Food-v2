@@ -1,0 +1,7 @@
+{
+  "name": "ltef-business-cards",
+  "private": true,
+  "description": "Builds the three Live to Eat Food business cards (PDF + 300 dpi PNG) into wordpress/ltef-core/assets/business-cards.",
+  "scripts": { "build": "node build.js" },
+  "dependencies": { "playwright": "*", "qrcode": "1.5.4" }
+}
