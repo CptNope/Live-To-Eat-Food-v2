@@ -1072,6 +1072,14 @@ body { background: var(--lemon); }
 .ev-row .ev-date { background: var(--k-bg, var(--yolk)); box-shadow: inset 0 0 0 3px var(--k-ac, transparent); }
 .ev-txt { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .job-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 24px; align-items: start; }
+.job-row p, .job-row h3 { overflow-wrap: anywhere; }
+.wp-block-ltef-jobs .ltef-chips { margin-bottom: 16px; }
+.wp-block-ltef-jobs .job-list + .meta { margin-top: 16px; }
+@media (max-width: 720px) {
+	.job-row { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+	.job-row > .ltef-lbl { order: -1; justify-self: start; }
+	.job-row .h-m { font-size: 24px !important; }
+}
 .job-kind { background: var(--pistachio); color: var(--basil); justify-self: start; }
 .job-biz { margin: 0; font: 700 16px var(--font-interface); }
 

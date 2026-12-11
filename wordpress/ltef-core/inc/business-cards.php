@@ -105,7 +105,7 @@ function ltef_cards_page() {
 	</style>';
 
 	echo '<div class="wrap ltef-review"><h1>Business cards</h1>';
-	echo '<p class="ltef-lede">Three designs in the site’s colors and fonts. Each one has your name, the site, your email, Instagram and TikTok, and a QR code that opens livetoeatfoodie.com (checked by scanning it). Choose the one you like and it’s marked here for ordering.</p>';
+	echo '<p class="ltef-lede">Three designs in the site’s colors and fonts. Each one has your name, the site, your email, Instagram, TikTok, YouTube and Facebook, and a QR code that opens livetoeatfoodie.com (checked by scanning it). Choose the one you like and it’s marked here for ordering.</p>';
 	if ( 'chosen' === $done ) {
 		echo '<div class="notice notice-success is-dismissible"><p>Card chosen. The print file is ready below.</p></div>';
 	} elseif ( 'cleared' === $done ) {
