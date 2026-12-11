@@ -327,6 +327,7 @@ function ltef_more_videos_html( $post_id ) {
 		$month  = ltef_month_label( $v['month'] );
 		$title  = 'Tina’s video at ' . get_the_title( $post_id ) . ( $month ? ', ' . $month : '' );
 		$items .= '<li class="more-vid">' . ltef_video_box( $sources, array( 'title' => $title, 'month' => $v['month'], 'caption' => $v['caption'], 'field' => array( 'peach', 'lemon', 'butter', 'pistachio' )[ $i % 4 ], 'sticker' => ltef_sticker_url( ltef_place_sticker( $post_id ) ), 'cover' => function_exists( 'ltef_video_thumb_img' ) ? ltef_video_thumb_img( $sources ) : '', 'small' => true ) )
+			. ( 'paid' === $v['kind'] ? '<p class="more-vid__kind">' . ltef_label( 'sponsored', 'Paid visit', true ) . '</p>' : ( 'hosted' === $v['kind'] ? '<p class="more-vid__kind">' . ltef_label( 'hosted', 'Hosted', true ) . '</p>' : '' ) )
 			. ( $v['caption'] ? '<p class="more-vid__cap">“' . esc_html( $v['caption'] ) . '”</p>' : '' )
 			. ( $month ? '<p class="meta more-vid__when">' . esc_html( $month ) . '</p>' : '' ) . '</li>';
 	}
@@ -443,10 +444,9 @@ function ltef_place_qa_items( $post_id ) {
 	} elseif ( 1 === $n ) {
 		$a .= ' Her video is at the top of this page.';
 	}
-	if ( ltef_meta( $post_id, 'paid' ) ) {
-		$a .= ' It was a paid visit: ' . $name . ' paid Tina for it, so it gets no verdict.';
-	} elseif ( ltef_meta( $post_id, 'hosted' ) ) {
-		$a .= ' It was a hosted visit: ' . $name . ' invited her and covered the ' . ( $eat ? 'meal' : 'visit' ) . '.';
+	$kinds = ltef_visit_kinds_sentence( $post_id, $name );
+	if ( '' !== $kinds ) {
+		$a .= ' ' . $kinds;
 	}
 	$qa[] = array( 'Has Tina been to ' . $name . '?', $a );
 	$dish = ltef_sentence( ltef_meta( $post_id, 'dish' ) );

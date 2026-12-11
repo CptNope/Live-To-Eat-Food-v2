@@ -1180,6 +1180,7 @@ body { background: var(--lemon); }
 .tt--sm .tt-play { top: 60%; width: 48px; height: 48px; }
 .tt--sm .tt-play svg { width: 22px; height: 22px; }
 .tt--sm .tt-out { left: 8px; top: 8px; min-height: 30px; padding: 0 10px; font-size: 12px; }
+.more-vid__kind { margin: 2px 0 0; }
 .more-vid__cap { margin: 4px 2px 0; font: 650 18px/1.25 var(--font-hand); color: var(--tomato); overflow-wrap: anywhere; }
 .more-vid__when { margin: 0 2px; }
 .ltef-video { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 16px clamp(24px, 4vw, 48px); align-items: center; max-width: 920px; margin-block: 32px 44px; }
