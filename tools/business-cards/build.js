@@ -30,6 +30,8 @@ const contacts = (col, accent) => `
     <div><dt>Email</dt><dd>tina@livetoeatfoodie.com</dd></div>
     <div><dt>Instagram</dt><dd>@livetoeatfood</dd></div>
     <div><dt>TikTok</dt><dd>@livetoeatfoodie</dd></div>
+    <div><dt>YouTube</dt><dd>@LiveToEatFoodie</dd></div>
+    <div><dt>Facebook</dt><dd>Tina Vo</dd></div>
   </dl>`;
 
 const base = `
@@ -42,9 +44,9 @@ html,body{width:1125px;height:675px;overflow:hidden}
 .card{position:relative;width:1125px;height:675px;overflow:hidden;font-family:Figtree,sans-serif;-webkit-font-smoothing:antialiased}
 .abs{position:absolute}
 .name{font-family:Outfit;font-weight:700;letter-spacing:-.02em;line-height:.95}
-.contact{font-family:Bricolage;font-size:32px;line-height:1.18;display:grid;gap:8px}
+.contact{font-family:Bricolage;font-size:30px;line-height:1.16;display:grid;gap:5px}
 .contact div{display:flex;gap:16px;align-items:baseline}
-.contact dt{font-size:26px;font-weight:600;opacity:.78;width:130px;flex:none}
+.contact dt{font-size:25px;font-weight:600;opacity:.78;width:130px;flex:none}
 .contact dd{font-weight:600}
 .guides{position:absolute;inset:0;pointer-events:none}
 .guides i{position:absolute;border:1.5px dashed}
@@ -58,13 +60,13 @@ async function A() {
     <p class="abs" style="left:0;right:0;top:482px;text-align:center;font-family:Bricolage;font-weight:600;font-size:34px;color:${C.basil}">Tina Vo’s food guide to Worcester and Central Mass</p>
     ${guides()}</div>`;
   const back = `<div class="card" style="background:${C.butter}">
-    <div class="abs" style="left:100px;top:156px;width:560px">
-      <p class="name" style="font-size:104px;color:${C.basil}">Tina Vo</p>
-      <p style="font-family:Bricolage;font-weight:600;font-size:34px;color:${C.tomato};margin:16px 0 40px">Live to Eat Food</p>
+    <div class="abs" style="left:100px;top:136px;width:560px">
+      <p class="name" style="font-size:96px;color:${C.basil}">Tina Vo</p>
+      <p style="font-family:Bricolage;font-weight:600;font-size:34px;color:${C.tomato};margin:12px 0 30px">Live to Eat Food</p>
       ${contacts(C.basil)}
     </div>
-    <div class="abs" style="right:100px;top:154px;width:310px;height:310px;padding:32px;background:#fff;border:5px solid ${C.basil};border-radius:44px">${await qrSvg(C.basil)}</div>
-    <p class="abs" style="right:100px;width:310px;top:486px;text-align:center;font-family:Bricolage;font-weight:600;font-size:28px;color:${C.basil}">Scan for the guide</p>
+    <div class="abs" style="right:100px;top:162px;width:310px;height:310px;padding:32px;background:#fff;border:5px solid ${C.basil};border-radius:44px">${await qrSvg(C.basil)}</div>
+    <p class="abs" style="right:100px;width:310px;top:494px;text-align:center;font-family:Bricolage;font-weight:600;font-size:28px;color:${C.basil}">Scan for the guide</p>
     ${guides()}</div>`;
   return { front, back };
 }
@@ -85,14 +87,14 @@ async function B() {
     <p class="abs" style="left:0;right:0;top:450px;text-align:center;font-family:Bricolage;font-weight:600;font-size:34px;color:${C.lemon}">Tina Vo’s food guide to Worcester and Central Mass</p>
     ${guides()}</div>`;
   const back = `<div class="card" style="background:${C.lemon}">
-    <div class="abs" style="left:100px;top:156px;width:560px">
-      <p class="name" style="font-size:104px;color:${C.basil}">Tina Vo</p>
-      <p style="font-family:Bricolage;font-weight:600;font-size:34px;color:${C.tomato};margin:16px 0 40px">Live to Eat Food</p>
+    <div class="abs" style="left:100px;top:136px;width:560px">
+      <p class="name" style="font-size:96px;color:${C.basil}">Tina Vo</p>
+      <p style="font-family:Bricolage;font-weight:600;font-size:34px;color:${C.tomato};margin:12px 0 30px">Live to Eat Food</p>
       ${contacts(C.basil)}
     </div>
-    <div class="abs" style="right:112px;top:156px;width:296px;height:296px;padding:30px;background:#fff;border-radius:40px;box-shadow:0 0 0 14px ${C.vinyl}, 0 0 0 17.5px rgba(30,59,42,.16);transform:rotate(-4deg)">${await qrSvg(C.basil)}</div>
-    <p class="abs" style="right:96px;top:496px;width:330px;text-align:center;font-family:Shantell;font-weight:600;font-size:40px;color:${C.tomato};transform:rotate(-3deg)">scan me!</p>
-    ${st('heart', 962, 118, 64, 16)}
+    <div class="abs" style="right:112px;top:164px;width:296px;height:296px;padding:30px;background:#fff;border-radius:40px;box-shadow:0 0 0 14px ${C.vinyl}, 0 0 0 17.5px rgba(30,59,42,.16);transform:rotate(-4deg)">${await qrSvg(C.basil)}</div>
+    <p class="abs" style="right:96px;top:504px;width:330px;text-align:center;font-family:Shantell;font-weight:600;font-size:40px;color:${C.tomato};transform:rotate(-3deg)">scan me!</p>
+    ${st('heart', 962, 126, 64, 16)}
     ${guides()}</div>`;
   return { front, back };
 }
@@ -111,10 +113,10 @@ async function Cc() {
     </div>
     ${guides()}</div>`;
   const back = `<div class="card" style="background:${C.basil}">
-    <div class="abs" style="left:100px;top:144px;width:300px;height:300px;padding:30px;background:${C.butter};border-radius:44px">${await qrSvg(C.basil)}</div>
-    <p class="abs" style="left:100px;width:300px;top:472px;text-align:center;font-family:Bricolage;font-weight:600;font-size:28px;color:${C.butter}">Scan for the guide</p>
-    <div class="abs" style="left:470px;top:144px;width:560px">
-      <img src="${svg('logo/ltef-wordmark-white')}" style="display:block;width:250px;margin-bottom:36px">
+    <div class="abs" style="left:100px;top:172px;width:300px;height:300px;padding:30px;background:${C.butter};border-radius:44px">${await qrSvg(C.basil)}</div>
+    <p class="abs" style="left:100px;width:300px;top:500px;text-align:center;font-family:Bricolage;font-weight:600;font-size:28px;color:${C.butter}">Scan for the guide</p>
+    <div class="abs" style="left:470px;top:136px;width:560px">
+      <img src="${svg('logo/ltef-wordmark-white')}" style="display:block;width:230px;margin-bottom:28px">
       ${contacts(C.butter)}
     </div>
     ${guides()}</div>`;
