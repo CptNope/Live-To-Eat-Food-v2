@@ -80,12 +80,31 @@ function ltef_place_meta_line( $post_id, $with_address = true ) {
 	return implode( ' · ', $bits );
 }
 
-/** "Tina ate here · Aug 2026" or "Tina hasn't been yet", plus Hosted / Enhanced when true. */
+/* A paid visit never carries a verdict (Work with Tina says so), wherever the site reads one. */
+add_filter(
+	'get_post_metadata',
+	function ( $value, $post_id, $key, $single ) {
+		static $busy = false;
+		if ( 'ltef_verdict' !== $key || $busy || null !== $value ) {
+			return $value;
+		}
+		$busy = true;
+		$paid = get_post_meta( $post_id, 'ltef_paid', true );
+		$busy = false;
+		return $paid ? ( $single ? array( '' ) : array() ) : $value;
+	},
+	10,
+	4
+);
+
+/** "Tina ate here · Aug 2026" or "Tina hasn't been yet", plus Paid visit / Hosted / Enhanced when true. */
 function ltef_place_labels( $post_id, $small = false ) {
 	$out = ltef_tina_ate( $post_id ) || ltef_tina_owns( $post_id )
 		? ltef_place_trust_label( $post_id, $small )
 		: '<span class="ltef-lbl ltef-lbl--notyet' . ( $small ? ' ltef-lbl--sm' : '' ) . '">Tina hasn’t been yet</span>';
-	if ( ltef_meta( $post_id, 'hosted' ) ) {
+	if ( ltef_meta( $post_id, 'paid' ) ) {
+		$out .= ltef_label( 'sponsored', 'Paid visit', $small );
+	} elseif ( ltef_meta( $post_id, 'hosted' ) ) {
 		$out .= ltef_label( 'hosted', 'Hosted', $small );
 	}
 	if ( ltef_meta( $post_id, 'enhanced' ) ) {
@@ -424,7 +443,9 @@ function ltef_place_qa_items( $post_id ) {
 	} elseif ( 1 === $n ) {
 		$a .= ' Her video is at the top of this page.';
 	}
-	if ( ltef_meta( $post_id, 'hosted' ) ) {
+	if ( ltef_meta( $post_id, 'paid' ) ) {
+		$a .= ' It was a paid visit: ' . $name . ' paid Tina for it, so it gets no verdict.';
+	} elseif ( ltef_meta( $post_id, 'hosted' ) ) {
 		$a .= ' It was a hosted visit: ' . $name . ' invited her and covered the ' . ( $eat ? 'meal' : 'visit' ) . '.';
 	}
 	$qa[] = array( 'Has Tina been to ' . $name . '?', $a );
