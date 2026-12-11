@@ -211,10 +211,51 @@ function ltef_more_videos( $post_id ) {
 			'month'   => preg_match( '/^\d{4}-\d{2}/', $parts[0] ) ? substr( $parts[0], 0, 7 ) : '',
 			'urls'    => $urls,
 			'caption' => $parts[2] ?? '',
+			'kind'    => preg_match( '/\b(hosted|paid)\b/i', $parts[0], $k ) ? strtolower( $k[1] ) : '', // "2026-12 paid | …"
 		);
 	}
 	usort( $out, function ( $a, $b ) { return strcmp( $b['month'], $a['month'] ); } );
 	return $out;
+}
+
+/** How many of Tina's videos from a place were paid or hosted: array( 'paid' => n, 'hosted' => n, 'total' => n ). */
+function ltef_place_visit_kinds( $post_id ) {
+	$k = array( 'paid' => 0, 'hosted' => 0, 'total' => 0 );
+	if ( ltef_meta( $post_id, 'tina_video' ) || ltef_meta( $post_id, 'tina_date' ) ) {
+		++$k['total'];
+		if ( ltef_meta( $post_id, 'paid' ) ) {
+			++$k['paid'];
+		} elseif ( ltef_meta( $post_id, 'hosted' ) ) {
+			++$k['hosted'];
+		}
+	}
+	foreach ( ltef_more_videos( $post_id ) as $v ) {
+		++$k['total'];
+		if ( '' !== $v['kind'] ) {
+			++$k[ $v['kind'] ];
+		}
+	}
+	return $k;
+}
+
+/** "One of her 3 videos was a paid visit and one was hosted." or '' when none were. */
+function ltef_visit_kinds_sentence( $post_id, $name ) {
+	$k = ltef_place_visit_kinds( $post_id );
+	if ( ! $k['paid'] && ! $k['hosted'] ) {
+		return '';
+	}
+	if ( $k['total'] <= 1 ) {
+		return $k['paid'] ? 'It was a paid visit: ' . $name . ' paid Tina for it, so it gets no verdict.' : 'It was a hosted visit: ' . $name . ' invited her and covered it.';
+	}
+	$num  = function ( $n ) { return 1 === $n ? 'one' : ( 2 === $n ? 'two' : (string) $n ); };
+	$bits = array();
+	if ( $k['paid'] ) {
+		$bits[] = $num( $k['paid'] ) . ( 1 === $k['paid'] ? ' was a paid visit' : ' were paid visits' );
+	}
+	if ( $k['hosted'] ) {
+		$bits[] = $num( $k['hosted'] ) . ( 1 === $k['hosted'] ? ' was hosted' : ' were hosted' );
+	}
+	return ucfirst( 'of her ' . $k['total'] . ' videos from here, ' . implode( ' and ', $bits ) . ' (each video says which).' );
 }
 
 /** What kind of place: eat (the default), shop, wellness, beauty, services, fun or community. */

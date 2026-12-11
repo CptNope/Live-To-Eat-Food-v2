@@ -612,10 +612,9 @@ function ltef_si_place_summary( $post_id ) {
 		list( $n, $last ) = ltef_place_visits( $post_id );
 		$dish  = rtrim( trim( html_entity_decode( (string) ltef_meta( $post_id, 'dish' ), ENT_QUOTES, 'UTF-8' ) ), '. ' );
 		$out[] = 'Tina Vo of Live to Eat Food ' . ( $eat ? 'ate here' : 'visited' ) . ( $last ? ( $n > 1 ? ', most recently in ' : ' in ' ) . ltef_month_long( $last ) : '' ) . ( '' !== $dish && $eat ? ', and ordered ' . $dish : '' ) . '.';
-		if ( ltef_meta( $post_id, 'paid' ) ) {
-			$out[] = 'It was a paid visit: the business paid her for it.';
-		} elseif ( ltef_meta( $post_id, 'hosted' ) ) {
-			$out[] = 'It was a hosted visit: the business invited her and covered the ' . ( $eat ? 'meal' : 'visit' ) . '.';
+		$kinds = ltef_visit_kinds_sentence( $post_id, $name );
+		if ( '' !== $kinds ) {
+			$out[] = $kinds;
 		}
 		$verdict = (string) ltef_meta( $post_id, 'verdict' );
 		if ( 'favorite' === $verdict || 'dont-miss' === $verdict ) {
