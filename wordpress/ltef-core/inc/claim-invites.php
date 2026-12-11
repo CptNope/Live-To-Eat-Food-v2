@@ -274,14 +274,39 @@ function ltef_claim_page() {
 		echo '<p>Nobody to invite right now. Places show up here after Tina’s next video or giveaway.</p></div>';
 		return;
 	}
-	echo '<table class="widefat striped"><thead><tr><th scope="col">Place</th><th scope="col">Why now</th><th scope="col">Send to</th><th scope="col">The invite</th></tr></thead><tbody>';
+	echo '<style>
+	.ltef-claim{table-layout:fixed}
+	.ltef-claim th:nth-child(1){width:17%}.ltef-claim th:nth-child(2){width:21%}.ltef-claim th:nth-child(3){width:30%}.ltef-claim th:nth-child(4){width:32%}
+	.ltef-claim td{vertical-align:top;overflow-wrap:anywhere;white-space:normal}
+	.ltef-claim td p,.ltef-claim td strong,.ltef-claim__note{white-space:normal}
+	.ltef-claim input,.ltef-claim textarea,.ltef-claim pre{box-sizing:border-box;max-width:100%}
+	.ltef-claim__form{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}
+	.ltef-claim__form input[type=email]{width:100%;max-width:none;min-width:0}
+	.ltef-claim__btns{display:flex;flex-wrap:wrap;gap:6px}
+	.ltef-claim__note{display:block}
+	.ltef-claim details{margin:0 0 10px}
+	.ltef-claim summary{cursor:pointer;font-weight:600;width:max-content;max-width:100%}
+	.ltef-claim__mail{grid-template-columns:minmax(0,1fr);min-width:0;margin-top:8px;background:#fff;border:1px solid #dcdcde;border-radius:12px;padding:12px 14px;display:grid;gap:8px}
+	.ltef-claim__mail p,.ltef-claim__mail pre{margin:0}
+	.ltef-claim__mail pre{white-space:pre-wrap;font:inherit;max-height:340px;overflow:auto}
+	.ltef-claim__mail textarea{width:100%}
+	@media (max-width:1100px){
+		.ltef-claim,.ltef-claim tbody,.ltef-claim tr,.ltef-claim td{display:block;width:auto}
+		.ltef-claim thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+		.ltef-claim tr{padding:6px 0;border-bottom:1px solid #dcdcde}
+		.ltef-claim td{padding:6px 12px}
+		.ltef-claim td[data-label]::before{content:attr(data-label);display:block;font-weight:700;font-size:12px;margin-bottom:4px;opacity:.75}
+		.ltef-claim__form{max-width:520px}
+	}
+	</style>';
+	echo '<table class="widefat striped ltef-claim"><thead><tr><th scope="col">Place</th><th scope="col">Why now</th><th scope="col">Send to</th><th scope="col">The invite</th></tr></thead><tbody>';
 	foreach ( $list as $id => $r ) {
 		list( $subject, $body, $dm ) = ltef_claim_invite( $id, $r );
 		$why    = 'giveaway' === $r['why'] ? 'Giveaway: ' . html_entity_decode( get_the_title( $r['giveaway'] ), ENT_QUOTES, 'UTF-8' ) . ( function_exists( 'ltef_giveaway_day' ) ? ' (' . ltef_giveaway_day( $r['when'] ) . ')' : '' ) : 'Tina’s video, ' . ltef_month_long( substr( $r['when'], 0, 7 ) );
 		$saved  = (string) get_post_meta( $id, 'ltef_biz_email', true );
 		$due    = ltef_claim_due( $id, $r );
 		$when   = $due > time() ? wp_date( 'D, M j', $due ) : 'within the hour (9am to 6pm)';
-		$status = '<span class="description">' . ( $saved ? '<strong>Goes out ' . esc_html( $when ) . '</strong> to ' . esc_html( $saved ) . '.' : 'Save an email and it goes out ' . esc_html( $when ) . '.' ) . '</span>';
+		$status = '<span class="description ltef-claim__note">' . ( $saved ? '<strong>Goes out ' . esc_html( $when ) . '</strong> to ' . esc_html( $saved ) . '.' : 'Save an email and it goes out ' . esc_html( $when ) . '.' ) . '</span>';
 		$ig     = (string) get_post_meta( $id, 'ltef_ig_handle', true );
 		$web    = (string) ltef_meta( $id, 'website' );
 		$links  = array();
@@ -292,14 +317,14 @@ function ltef_claim_page() {
 			$links[] = '<a href="' . esc_url( $web ) . '" target="_blank" rel="noopener">Website</a> (for their email)';
 		}
 		echo '<tr><td><strong><a href="' . esc_url( get_edit_post_link( $id ) ) . '">' . esc_html( get_the_title( $id ) ) . '</a></strong><br><a href="' . esc_url( get_permalink( $id ) ) . '" target="_blank" rel="noopener">View page</a></td>'
-			. '<td>' . esc_html( $why ) . '</td>'
-			. '<td><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:grid;gap:6px;max-width:300px"><input type="hidden" name="action" value="ltef_claim_invite"><input type="hidden" name="place" value="' . (int) $id . '">' . wp_nonce_field( 'ltef_claim_invite_' . $id, '_wpnonce', true, false )
+			. '<td data-label="Why now">' . esc_html( $why ) . '</td>'
+			. '<td data-label="Send to"><form class="ltef-claim__form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="ltef_claim_invite"><input type="hidden" name="place" value="' . (int) $id . '">' . wp_nonce_field( 'ltef_claim_invite_' . $id, '_wpnonce', true, false )
 			. '<label class="screen-reader-text" for="ltef-ci-' . (int) $id . '">Business email for ' . esc_attr( get_the_title( $id ) ) . '</label><input type="email" id="ltef-ci-' . (int) $id . '" name="to" class="regular-text" placeholder="owner@business.com" value="' . esc_attr( (string) get_post_meta( $id, 'ltef_biz_email', true ) ) . '">'
-			. '<span><button class="button button-primary" name="do" value="save">Save</button> <button class="button" name="do" value="send">Send now</button> <button class="button" name="do" value="skip" formnovalidate>Skip</button></span>'
+			. '<span class="ltef-claim__btns"><button class="button button-primary" name="do" value="save">Save</button><button class="button" name="do" value="send">Send now</button><button class="button" name="do" value="skip" formnovalidate>Skip</button></span>'
 			. $status
-			. ( $links ? '<span class="description">' . implode( ' · ', $links ) . '</span>' : '' ) . '</form></td>'
-			. '<td><details><summary>Read the email</summary><p><strong>' . esc_html( $subject ) . '</strong></p><pre style="white-space:pre-wrap;font:inherit;margin:0">' . esc_html( $body ) . '</pre></details>'
-			. '<details><summary>Instagram message</summary><textarea readonly rows="5" class="large-text" onfocus="this.select()">' . esc_textarea( $dm ) . '</textarea><p class="description">Click in the box and copy. After you send the DM, press Skip so it leaves the list.</p></details></td></tr>';
+			. ( $links ? '<span class="description ltef-claim__note">' . implode( ' · ', $links ) . '</span>' : '' ) . '</form></td>'
+			. '<td data-label="The invite"><details><summary>Read the email</summary><div class="ltef-claim__mail"><p><strong>' . esc_html( $subject ) . '</strong></p><pre>' . esc_html( $body ) . '</pre></div></details>'
+			. '<details><summary>Instagram message</summary><div class="ltef-claim__mail"><textarea readonly rows="6" onfocus="this.select()" aria-label="Instagram message for ' . esc_attr( get_the_title( $id ) ) . '">' . esc_textarea( $dm ) . '</textarea><p class="description">Click in the box and copy. After you send the DM, press Skip so it leaves the list.</p></div></details></td></tr>';
 	}
 	echo '</tbody></table></div>';
 }
