@@ -125,11 +125,13 @@ function ltef_block_place_take( $attrs, $content, $block ) {
 		$out .= ltef_enhanced_links_html( $id );
 	}
 	$own  = ltef_tina_owns( $id );
-	$v    = $own ? '' : ltef_verdict_html( ltef_meta( $id, 'verdict' ) );
+	$v    = ( $own || ltef_meta( $id, 'paid' ) ) ? '' : ltef_verdict_html( ltef_meta( $id, 'verdict' ) );
 	if ( $own ) {
 		$out .= '<p class="ltef-disclose ltef-disclose--partner">' . ltef_icon( 'store' ) . '<span>Tina owns this business. It’s on the site because it’s hers, not as an independent pick, so it never gets a verdict. <a href="' . esc_url( home_url( '/editorial-policy/#own' ) ) . '">How we handle this</a></span></p>';
 	}
-	if ( ltef_meta( $id, 'hosted' ) ) {
+	if ( ltef_meta( $id, 'paid' ) ) {
+		$out .= '<p class="ltef-disclose ltef-disclose--partner">' . ltef_icon( 'dollar' ) . '<span>Paid visit: ' . esc_html( get_the_title( $id ) ) . ' paid Tina to visit and make a video. Her words are her own, and a paid visit never gets a verdict.</span></p>';
+	} elseif ( ltef_meta( $id, 'hosted' ) ) {
 		$out .= '<p class="ltef-disclose">' . ltef_icon( 'mail' ) . '<span>Hosted visit: ' . esc_html( get_the_title( $id ) ) . ' invited Tina and covered this meal. Nobody paid for this page or saw it before it went up.</span></p>';
 	}
 	if ( ltef_tina_ate( $id ) ) {
@@ -140,7 +142,7 @@ function ltef_block_place_take( $attrs, $content, $block ) {
 		if ( ltef_meta( $id, 'tina_quote' ) ) {
 			$out .= '<p class="ltef-note place-quote">“' . esc_html( ltef_meta( $id, 'tina_quote' ) ) . '”</p>';
 		}
-		$out .= $own ? '' : ( $v ? '<div class="ltef-verdicts">' . $v . '</div>' : '<p class="verdict-line"><span class="verdict-line__k">No verdict yet</span> Tina marks a place Favorite or Must try when it really gets her. <a href="' . esc_url( home_url( '/how-it-works/#verdicts' ) ) . '">How verdicts work</a></p>' );
+		$out .= ( $own || ltef_meta( $id, 'paid' ) ) ? '' : ( $v ? '<div class="ltef-verdicts">' . $v . '</div>' : '<p class="verdict-line"><span class="verdict-line__k">No verdict yet</span> Tina marks a place Favorite or Must try when it really gets her. <a href="' . esc_url( home_url( '/how-it-works/#verdicts' ) ) . '">How verdicts work</a></p>' );
 	} else {
 		$out .= '<p class="verdict-line"><span class="verdict-line__k">Not yet</span> Tina hasn’t posted from here. <a href="' . esc_url( home_url( '/how-it-works/#ltef-suggest' ) ) . '">Think she should go?</a></p>';
 	}
