@@ -1249,15 +1249,17 @@ function ltef_job_row( $post_id ) {
 	$k     = ltef_meta( $post_id, 'job_kind' );
 	$h     = ltef_meta( $post_id, 'hours_type' );
 	$how   = ltef_meta( $post_id, 'how_to_apply' );
+	$meta  = implode( ' · ', array_filter( array( $hours[ $h ] ?? '', ltef_meta( $post_id, 'pay' ) ) ) );
 	return sprintf(
-		'<article class="panel job-row" data-job="%1$s"><div style="display: grid; gap: 4px;"><span class="ltef-lbl ltef-lbl--sm job-kind">%2$s</span><h3 class="h-m" style="font-size: 28px;">%3$s</h3><p class="job-biz">%4$s</p><p class="meta" style="margin: 0;">%5$s</p>%6$s</div>%7$s</article>',
+		'<article class="panel job-row" data-job="%1$s"><div style="display: grid; gap: 4px;"><span class="ltef-lbl ltef-lbl--sm job-kind">%2$s</span><h3 class="h-m" style="font-size: 28px;"><a class="job-title" href="%8$s">%3$s</a></h3><p class="job-biz">%4$s</p>%5$s%6$s<p class="job-more"><a class="ltef-btn ltef-btn--alt ltef-btn--sm" href="%8$s" aria-label="See the full post: %3$s">See the full post</a></p></div>%7$s</article>',
 		esc_attr( trim( $k . ' ' . ( 'pt' === $h ? 'part' : '' ) ) ),
 		esc_html( ltef_job_kind_short( $k ) ),
 		esc_html( get_the_title( $post_id ) ),
 		esc_html( implode( ' · ', array_filter( array( ltef_meta( $post_id, 'business' ), ltef_meta( $post_id, 'area_text' ) ) ) ) ),
-		esc_html( implode( ' · ', array_filter( array( $hours[ $h ] ?? '', ltef_meta( $post_id, 'pay' ) ) ) ) ),
+		$meta ? '<p class="meta" style="margin: 0;">' . esc_html( $meta ) . '</p>' : '',
 		$how ? '<p style="margin: 0;"><strong>How to apply:</strong> ' . make_clickable( esc_html( $how ) ) . '</p>' : '',
-		ltef_label( 'sponsored', 'Job post' )
+		ltef_label( 'sponsored', 'Job post' ),
+		esc_url( get_permalink( $post_id ) )
 	);
 }
 
