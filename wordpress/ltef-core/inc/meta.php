@@ -89,7 +89,7 @@ function ltef_fields( $type ) {
 			'business'    => array( 'Business', 'text', '' ),
 			'area_text'   => array( 'Neighborhood', 'text', '' ),
 			'job_kind'    => array( 'Kind of job', 'select', '', ltef_job_kinds() ),
-			'hours_type'  => array( 'Hours', 'select', '', array( 'ft' => 'Full-time', 'pt' => 'Part-time', 'seasonal' => 'Seasonal' ) ),
+			'hours_type'  => array( 'Hours', 'select', 'Leave on “Not given” unless the business said.', array( '' => 'Not given', 'ft' => 'Full-time', 'pt' => 'Part-time', 'seasonal' => 'Seasonal' ) ),
 			'pay'         => array( 'Pay', 'text', '' ),
 			'how_to_apply' => array( 'How to apply', 'text', 'An email, a link, or “walk in Tuesday 2–4pm”.' ),
 			'until'       => array( 'Listed until', 'date', 'Job posts are ' . ltef_money( ltef_setting( 'job_post' ) ) . ' a month.' ),
