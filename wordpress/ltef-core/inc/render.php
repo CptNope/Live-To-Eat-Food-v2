@@ -1016,6 +1016,9 @@ function ltef_events_from( $from, $count = 300 ) {
 
 /** A select field's label, like "Market or fair" for kind=market. */
 function ltef_field_label( $type, $key, $value ) {
+	if ( '' === (string) $value ) {
+		return ''; // an empty choice ("Not given", "—") is never shown as a fact
+	}
 	$f = ltef_fields( $type );
 	return (string) ( $f[ $key ][3][ $value ] ?? '' );
 }
