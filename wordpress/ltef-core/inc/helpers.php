@@ -238,6 +238,22 @@ function ltef_place_visit_kinds( $post_id ) {
 	return $k;
 }
 
+/** Her newest visit: array( 'month' => '2026-12', 'kind' => 'paid'|'hosted'|'' ), counting More videos. */
+function ltef_place_latest_visit( $post_id ) {
+	$main = (string) ltef_meta( $post_id, 'tina_date' );
+	$best = array(
+		'month' => substr( $main, 0, 7 ),
+		'kind'  => ltef_meta( $post_id, 'paid' ) ? 'paid' : ( ltef_meta( $post_id, 'hosted' ) ? 'hosted' : '' ),
+	);
+	foreach ( ltef_more_videos( $post_id ) as $v ) {
+		$m = substr( (string) $v['month'], 0, 7 );
+		if ( '' !== $m && $m > $best['month'] ) {
+			$best = array( 'month' => $m, 'kind' => (string) $v['kind'] );
+		}
+	}
+	return $best;
+}
+
 /** "One of her 3 videos was a paid visit and one was hosted." or '' when none were. */
 function ltef_visit_kinds_sentence( $post_id, $name ) {
 	$k = ltef_place_visit_kinds( $post_id );
@@ -281,7 +297,9 @@ function ltef_place_trust_label( $post_id, $small = true ) {
 	if ( ! ltef_tina_ate( $post_id ) ) {
 		return '';
 	}
-	return ltef_label( 'tina', trim( ltef_tina_label( $post_id ) . ' · ' . ltef_month_label( ltef_meta( $post_id, 'tina_date' ) ), ' ·' ), $small );
+	$latest = ltef_place_latest_visit( $post_id );
+	$month  = '' !== $latest['month'] ? $latest['month'] : ltef_meta( $post_id, 'tina_date' );
+	return ltef_label( 'tina', trim( ltef_tina_label( $post_id ) . ' · ' . ltef_month_label( $month ), ' ·' ), $small );
 }
 
 /** "Tina ate here" for food and drink, "Tina visited here" for everything else (shops, salons, things to do…). */
