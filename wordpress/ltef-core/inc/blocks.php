@@ -196,12 +196,39 @@ function ltef_block_place_card( $attrs, $content, $block ) {
 	return $id ? ltef_wrap( ltef_place_card( $id ) ) : '';
 }
 
-/** Places Tina ate at, newest post first. $food_only leaves out shops, wellness and the rest. */
+/**
+ * Places Tina ate at, her newest visit first: a repeat visit (a newer video under More videos) counts,
+ * so a place she went back to this month sits with this month's visits. $food_only leaves out shops,
+ * wellness and the rest.
+ */
 function ltef_tina_places( $count = -1, $food_only = false ) {
+	static $memo = array();
+	$key = $food_only ? 'food' : 'all';
+	if ( ! isset( $memo[ $key ] ) ) {
+		$posts = ltef_tina_places_by_first_visit( $food_only );
+		$when  = array();
+		foreach ( $posts as $i => $p ) {
+			list( , $month ) = ltef_place_visits( $p->ID );
+			$time            = function_exists( 'ltef_place_video_time' ) ? ltef_place_video_time( $p->ID ) : 0;
+			$when[ $p->ID ]  = array( (string) $month, (int) $time, -$i );
+		}
+		usort(
+			$posts,
+			function ( $a, $b ) use ( $when ) {
+				return $when[ $b->ID ] <=> $when[ $a->ID ];
+			}
+		);
+		$memo[ $key ] = $posts;
+	}
+	return $count > 0 ? array_slice( $memo[ $key ], 0, $count ) : $memo[ $key ];
+}
+
+/** Places Tina ate at, ordered by the month of her first post about them. */
+function ltef_tina_places_by_first_visit( $food_only = false ) {
 	$q = array(
 		'post_type'   => 'ltef_place',
 		'post_status' => 'publish',
-		'numberposts' => $count,
+		'numberposts' => -1,
 		'meta_key'    => 'ltef_tina_date', // phpcs:ignore WordPress.DB.SlowDBQuery
 		'orderby'     => array( 'meta_value' => 'DESC', 'date' => 'DESC' ),
 		'meta_query'  => array( array( 'key' => 'ltef_tina_date', 'value' => '', 'compare' => '!=' ) ), // phpcs:ignore WordPress.DB.SlowDBQuery
