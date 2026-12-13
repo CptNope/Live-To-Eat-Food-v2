@@ -1105,7 +1105,7 @@ function ltef_job_facts( $post_id ) {
 		array(
 			array( 'Business', (string) ltef_meta( $post_id, 'business' ) ),
 			array( 'Neighborhood', (string) ltef_meta( $post_id, 'area_text' ) ),
-			array( 'Kind of job', ltef_field_label( 'ltef_job', 'job_kind', (string) ltef_meta( $post_id, 'job_kind' ) ) ),
+			array( 'Kind of job', implode( ' and ', array_filter( array( ltef_field_label( 'ltef_job', 'job_kind', (string) ltef_meta( $post_id, 'job_kind' ) ), ltef_field_label( 'ltef_job', 'job_kind2', (string) ltef_meta( $post_id, 'job_kind2' ) ) ) ) ) ),
 			array( 'Hours', ltef_field_label( 'ltef_job', 'hours_type', (string) ltef_meta( $post_id, 'hours_type' ) ) ),
 			array( 'Pay', (string) ltef_meta( $post_id, 'pay' ) ),
 		),
@@ -1224,7 +1224,7 @@ function ltef_excerpt_as_body( $post_id ) {
 function ltef_job_kinds() {
 	return array(
 		'front'    => 'Restaurant: front of house',
-		'kitchen'  => 'Restaurant: kitchen',
+		'kitchen'  => 'Restaurant: back of house (kitchen)',
 		'retail'   => 'Shop & retail',
 		'beauty'   => 'Salon & beauty',
 		'wellness' => 'Health & fitness',
@@ -1240,20 +1240,22 @@ function ltef_job_kinds() {
 
 /** The short name for a kind on a chip or a job's label. */
 function ltef_job_kind_short( $k ) {
-	$short = array( 'front' => 'Front of house', 'kitchen' => 'Kitchen', 'other' => 'Other' );
+	$short = array( 'front' => 'Front of house', 'kitchen' => 'Back of house', 'other' => 'Other' );
 	return $short[ $k ] ?? ( ltef_job_kinds()[ $k ] ?? 'Job' );
 }
 
 function ltef_job_row( $post_id ) {
 	$hours = array( 'ft' => 'Full-time', 'pt' => 'Part-time', 'seasonal' => 'Seasonal' );
 	$k     = ltef_meta( $post_id, 'job_kind' );
+	$k2    = (string) ltef_meta( $post_id, 'job_kind2' );
+	$k2    = $k2 === $k ? '' : $k2;
 	$h     = ltef_meta( $post_id, 'hours_type' );
 	$how   = ltef_meta( $post_id, 'how_to_apply' );
 	$meta  = implode( ' · ', array_filter( array( $hours[ $h ] ?? '', ltef_meta( $post_id, 'pay' ) ) ) );
 	return sprintf(
-		'<article class="panel job-row" data-job="%1$s"><div style="display: grid; gap: 4px;"><span class="ltef-lbl ltef-lbl--sm job-kind">%2$s</span><h3 class="h-m" style="font-size: 28px;"><a class="job-title" href="%8$s">%3$s</a></h3><p class="job-biz">%4$s</p>%5$s%6$s<p class="job-more"><a class="ltef-btn ltef-btn--alt ltef-btn--sm" href="%8$s" aria-label="See the full post: %3$s">See the full post</a></p></div>%7$s</article>',
-		esc_attr( trim( $k . ' ' . ( 'pt' === $h ? 'part' : '' ) ) ),
-		esc_html( ltef_job_kind_short( $k ) ),
+		'<article class="panel job-row" data-job="%1$s"><div style="display: grid; gap: 4px;"><span class="job-kinds">%2$s</span><h3 class="h-m" style="font-size: 28px;"><a class="job-title" href="%8$s">%3$s</a></h3><p class="job-biz">%4$s</p>%5$s%6$s<p class="job-more"><a class="ltef-btn ltef-btn--alt ltef-btn--sm" href="%8$s" aria-label="See the full post: %3$s">See the full post</a></p></div>%7$s</article>',
+		esc_attr( trim( $k . ' ' . $k2 . ' ' . ( 'pt' === $h ? 'part' : '' ) ) ),
+		implode( '', array_map( function ( $x ) { return '<span class="ltef-lbl ltef-lbl--sm job-kind">' . esc_html( ltef_job_kind_short( $x ) ) . '</span>'; }, array_filter( array( $k, $k2 ) ) ) ),
 		esc_html( get_the_title( $post_id ) ),
 		esc_html( implode( ' · ', array_filter( array( ltef_meta( $post_id, 'business' ), ltef_meta( $post_id, 'area_text' ) ) ) ) ),
 		$meta ? '<p class="meta" style="margin: 0;">' . esc_html( $meta ) . '</p>' : '',
