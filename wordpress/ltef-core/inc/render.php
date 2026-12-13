@@ -102,9 +102,12 @@ function ltef_place_labels( $post_id, $small = false ) {
 	$out = ltef_tina_ate( $post_id ) || ltef_tina_owns( $post_id )
 		? ltef_place_trust_label( $post_id, $small )
 		: '<span class="ltef-lbl ltef-lbl--notyet' . ( $small ? ' ltef-lbl--sm' : '' ) . '">Tina hasn’t been yet</span>';
-	if ( ltef_meta( $post_id, 'paid' ) ) {
+	// The labels follow her main video and her newest one, so a card that's up top because of a paid
+	// or hosted repeat visit says so.
+	$latest = ltef_place_latest_visit( $post_id );
+	if ( ltef_meta( $post_id, 'paid' ) || 'paid' === $latest['kind'] ) {
 		$out .= ltef_label( 'sponsored', 'Paid visit', $small );
-	} elseif ( ltef_meta( $post_id, 'hosted' ) ) {
+	} elseif ( ltef_meta( $post_id, 'hosted' ) || 'hosted' === $latest['kind'] ) {
 		$out .= ltef_label( 'hosted', 'Hosted', $small );
 	}
 	if ( ltef_meta( $post_id, 'enhanced' ) ) {
