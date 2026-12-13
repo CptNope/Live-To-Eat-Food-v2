@@ -97,19 +97,27 @@ add_filter(
 	4
 );
 
+/**
+ * "Paid visit" or "Hosted" when her main video or her newest one was, so a card that's up top because
+ * of a paid or hosted repeat visit says so. '' otherwise.
+ */
+function ltef_place_deal_label( $post_id, $small = false ) {
+	$latest = ltef_place_latest_visit( $post_id );
+	if ( ltef_meta( $post_id, 'paid' ) || 'paid' === $latest['kind'] ) {
+		return ltef_label( 'sponsored', 'Paid visit', $small );
+	}
+	if ( ltef_meta( $post_id, 'hosted' ) || 'hosted' === $latest['kind'] ) {
+		return ltef_label( 'hosted', 'Hosted', $small );
+	}
+	return '';
+}
+
 /** "Tina ate here · Aug 2026" or "Tina hasn't been yet", plus Paid visit / Hosted / Enhanced when true. */
 function ltef_place_labels( $post_id, $small = false ) {
 	$out = ltef_tina_ate( $post_id ) || ltef_tina_owns( $post_id )
 		? ltef_place_trust_label( $post_id, $small )
 		: '<span class="ltef-lbl ltef-lbl--notyet' . ( $small ? ' ltef-lbl--sm' : '' ) . '">Tina hasn’t been yet</span>';
-	// The labels follow her main video and her newest one, so a card that's up top because of a paid
-	// or hosted repeat visit says so.
-	$latest = ltef_place_latest_visit( $post_id );
-	if ( ltef_meta( $post_id, 'paid' ) || 'paid' === $latest['kind'] ) {
-		$out .= ltef_label( 'sponsored', 'Paid visit', $small );
-	} elseif ( ltef_meta( $post_id, 'hosted' ) || 'hosted' === $latest['kind'] ) {
-		$out .= ltef_label( 'hosted', 'Hosted', $small );
-	}
+	$out .= ltef_place_deal_label( $post_id, $small );
 	if ( ltef_meta( $post_id, 'enhanced' ) ) {
 		$out .= ltef_label( 'enhanced', 'Enhanced listing', $small );
 	}
@@ -179,7 +187,7 @@ function ltef_place_card( $post_id ) {
 		'<article class="ltef-card"><a href="%1$s" class="ltef-card__link"><div class="ltef-card__ph" style="background: var(--%2$s);">%3$s%4$s</div><div class="ltef-card__row"><h3 class="ltef-card__name">%5$s</h3></div><p class="ltef-card__meta">%6$s</p>%7$s%8$s</a>%9$s</article>',
 		esc_url( get_permalink( $post_id ) ),
 		esc_attr( $field ),
-		ltef_place_trust_label( $post_id, false ),
+		( function ( $l ) { return substr_count( $l, 'ltef-lbl' ) > 1 ? '<div class="ltef-card__labels">' . $l . '</div>' : $l; } )( ltef_place_trust_label( $post_id, false ) . ( ltef_tina_owns( $post_id ) ? '' : ltef_place_deal_label( $post_id, false ) ) ),
 		$img,
 		esc_html( get_the_title( $post_id ) ),
 		esc_html( ltef_place_meta_line( $post_id, false ) ),
