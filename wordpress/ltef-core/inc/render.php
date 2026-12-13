@@ -1105,7 +1105,7 @@ function ltef_job_facts( $post_id ) {
 		array(
 			array( 'Business', (string) ltef_meta( $post_id, 'business' ) ),
 			array( 'Neighborhood', (string) ltef_meta( $post_id, 'area_text' ) ),
-			array( 'Kind of job', implode( ' and ', array_filter( array( ltef_field_label( 'ltef_job', 'job_kind', (string) ltef_meta( $post_id, 'job_kind' ) ), ltef_field_label( 'ltef_job', 'job_kind2', (string) ltef_meta( $post_id, 'job_kind2' ) ) ) ) ) ),
+			array( 'Kind of job', ltef_job_kinds_text( $post_id ) ),
 			array( 'Hours', ltef_field_label( 'ltef_job', 'hours_type', (string) ltef_meta( $post_id, 'hours_type' ) ) ),
 			array( 'Pay', (string) ltef_meta( $post_id, 'pay' ) ),
 		),
@@ -1236,6 +1236,16 @@ function ltef_job_kinds() {
 		'manage'   => 'Management',
 		'other'    => 'Something else',
 	);
+}
+
+/** A job's kind for its facts: the full name, or both short names when it has a second kind ("Front of house and back of house"). */
+function ltef_job_kinds_text( $post_id ) {
+	$k  = (string) ltef_meta( $post_id, 'job_kind' );
+	$k2 = (string) ltef_meta( $post_id, 'job_kind2' );
+	if ( '' === $k2 || $k2 === $k ) {
+		return ltef_field_label( 'ltef_job', 'job_kind', $k );
+	}
+	return ltef_job_kind_short( $k ) . ' and ' . lcfirst( ltef_job_kind_short( $k2 ) );
 }
 
 /** The short name for a kind on a chip or a job's label. */
