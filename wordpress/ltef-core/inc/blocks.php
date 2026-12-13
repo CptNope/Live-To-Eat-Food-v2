@@ -571,7 +571,7 @@ function ltef_block_jobs() {
 		return ltef_wrap( '<p class="meta">No jobs posted right now. <a href="#post-job">Post one</a>.</p>' );
 	}
 	// A chip for each kind with a post open, in the list's order, then Part-time when there's one.
-	$have  = array_unique( array_map( function ( $p ) { return ltef_meta( $p->ID, 'job_kind' ); }, $posts ) );
+	$have  = array_unique( array_merge( ...array_map( function ( $p ) { return array( ltef_meta( $p->ID, 'job_kind' ), ltef_meta( $p->ID, 'job_kind2' ) ); }, $posts ) ) );
 	$chips = '<div class="ltef-chips" role="group" aria-label="Kind of job"><button class="ltef-chip" type="button" data-job-filter="all" aria-pressed="true">All jobs</button>';
 	foreach ( array_keys( ltef_job_kinds() ) as $k ) {
 		if ( in_array( $k, $have, true ) && count( $posts ) > 1 ) {
