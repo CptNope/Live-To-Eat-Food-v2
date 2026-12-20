@@ -209,7 +209,7 @@ function ltef_tina_places( $count = -1, $food_only = false ) {
 		$when  = array();
 		foreach ( $posts as $i => $p ) {
 			list( , $month ) = ltef_place_visits( $p->ID );
-			$time            = function_exists( 'ltef_place_video_time' ) ? ltef_place_video_time( $p->ID ) : 0;
+			$time            = ltef_place_posted_time( $p->ID );
 			$when[ $p->ID ]  = array( (string) $month, (int) $time, -$i );
 		}
 		usort(
@@ -221,6 +221,25 @@ function ltef_tina_places( $count = -1, $food_only = false ) {
 		$memo[ $key ] = $posts;
 	}
 	return $count > 0 ? array_slice( $memo[ $key ], 0, $count ) : $memo[ $key ];
+}
+
+/**
+ * When Tina posted her newest video of a place: read from the TikTok video ids, which carry their
+ * posting time, so editing a place later never moves it up. Falls back to when a video was added.
+ */
+function ltef_place_posted_time( $place_id ) {
+	$best = 0;
+	$urls = (string) ltef_meta( $place_id, 'tina_video' ) . ' ' . (string) ltef_meta( $place_id, 'more_videos' );
+	if ( PHP_INT_SIZE >= 8 && preg_match_all( '#tiktok\.com/@[\w.]+/(?:video|photo)/(\d{15,20})#', $urls, $m ) ) {
+		foreach ( $m[1] as $id ) {
+			$t    = (int) $id >> 32;
+			$best = $t < time() + DAY_IN_SECONDS ? max( $best, $t ) : $best;
+		}
+	}
+	if ( $best ) {
+		return $best;
+	}
+	return function_exists( 'ltef_place_video_time' ) ? ltef_place_video_time( $place_id ) : 0;
 }
 
 /** Places Tina ate at, ordered by the month of her first post about them. */
