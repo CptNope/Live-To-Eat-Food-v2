@@ -91,6 +91,7 @@ function ltef_crumbs_data( $id ) {
 			'skip_places' => array(),
 			'also_posted' => '',
 			'coming'      => '',
+			'shout'       => '',
 			'ad_name'     => '',
 			'ad_text'     => '',
 			'ad_link'     => '',
@@ -207,8 +208,16 @@ function ltef_crumbs_paras( $text, $style = '' ) {
 		return '';
 	}
 	$html = esc_html( $text );
+	// [words](https://…) becomes a link on the words.
 	$html = preg_replace_callback(
-		'#\bhttps?://(?:(?!&gt;)[^\s<])+#i',
+		'#\[([^\]\n]+)\]\((https?://[^\s)]+)\)#i',
+		function ( $m ) {
+			return '<a href="' . esc_url( html_entity_decode( $m[2], ENT_QUOTES, 'UTF-8' ) ) . '" style="color:#B3311A">' . $m[1] . '</a>';
+		},
+		$html
+	);
+	$html = preg_replace_callback(
+		'#(?<!href=")\bhttps?://(?:(?!&gt;)[^\s<"])+#i',
 		function ( $m ) {
 			$url   = rtrim( $m[0], '.,);:!?' );
 			$after = substr( $m[0], strlen( $url ) );
@@ -304,6 +313,11 @@ function ltef_crumbs_html( $id, $mode = 'brevo' ) {
 		}
 		$n     = count( $bites );
 		$rows .= ltef_crumbs_section( ltef_crumbs_h2( 3 === $n ? 'Her 3 best bites' : 'Tina’s best bites of ' . wp_date( 'F', strtotime( $d['month'] . '-15 12:00' ) ) ) . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 -8px">' . $grid . '</table>' );
+	}
+
+	// Shoutouts: thank-yous to businesses, written for the issue.
+	if ( '' !== trim( $d['shout'] ) ) {
+		$rows .= ltef_crumbs_section( ltef_crumbs_h2( 'Shoutouts' ) . ltef_crumbs_paras( $d['shout'] ), '#FDEBDD' );
 	}
 
 	// Readers.
@@ -658,6 +672,7 @@ function ltef_crumbs_box( $post ) {
 		. '<textarea name="' . $f( 'also_posted' ) . '" rows="2" class="large-text" placeholder="Anything else she posted that isn’t on the site yet">' . esc_textarea( $d['also_posted'] ) . '</textarea>',
 		'From each place’s “Month she posted”. Untick any to leave out. Save to refresh the list after changing the month.'
 	);
+	$out .= $tr( '<label for="lc-sh">Shoutouts</label>', '<textarea id="lc-sh" name="' . $f( 'shout' ) . '" rows="3" class="large-text">' . esc_textarea( $d['shout'] ) . '</textarea>', 'A thank-you to businesses, shown after her best bites. Write [Business name](https://link) to link a name. Tina approves it in the test. If a business paid for the mention, say so in the text.' );
 	$out .= $tr( '<label for="lc-cu">Coming up, from Tina</label>', '<textarea id="lc-cu" name="' . $f( 'coming' ) . '" rows="3" class="large-text">' . esc_textarea( $d['coming'] ) . '</textarea>', '<strong>Tina.</strong> Her own plans: a visit, a collab, an event she’ll be at. Shown after the events.' );
 	$autos = array( 'woopons' => 'Woo-pons still good on the send date', 'giveaways' => 'Giveaways open then', 'events' => 'Events in the month after sending (ten at most)', 'guides' => 'Guides published that month', 'supporters' => 'Thank-you to local supporters' );
 	$ab    = '';
@@ -752,6 +767,7 @@ add_action(
 			'readers'     => $txt( 'readers' ),
 			'also_posted' => $txt( 'also_posted' ),
 			'coming'      => $txt( 'coming' ),
+			'shout'       => $txt( 'shout' ),
 			'ad_name'     => $one( 'ad_name' ),
 			'ad_text'     => $txt( 'ad_text' ),
 			'ad_link'     => isset( $in['ad_link'] ) ? esc_url_raw( $in['ad_link'] ) : '',
