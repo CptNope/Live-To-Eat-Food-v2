@@ -13,7 +13,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const LTEF_CRUMBS_BITES = 6;
+const LTEF_CRUMBS_BITES = 12;
 
 add_action(
 	'init',
@@ -233,6 +233,20 @@ function ltef_crumbs_button( $url, $text ) {
 	return '<p style="margin:4px 0 14px"><a href="' . esc_url( $url ) . '" style="display:inline-block;background:#1E3B2A;color:#FFFFFF;text-decoration:none;font-weight:bold;padding:11px 18px;border-radius:999px">' . esc_html( $text ) . '</a></p>';
 }
 
+/** 'paid' or 'hosted' when any of Tina's visits to the place in that month was, else ''. Bites say so, like her pages do. */
+function ltef_crumbs_visit_kind( $place_id, $month ) {
+	$kinds = array();
+	if ( substr( (string) ltef_meta( $place_id, 'tina_date' ), 0, 7 ) === $month ) {
+		$kinds[] = ltef_meta( $place_id, 'paid' ) ? 'paid' : ( ltef_meta( $place_id, 'hosted' ) ? 'hosted' : '' );
+	}
+	foreach ( ltef_more_videos( $place_id ) as $v ) {
+		if ( substr( (string) $v['month'], 0, 7 ) === $month ) {
+			$kinds[] = (string) $v['kind'];
+		}
+	}
+	return in_array( 'paid', $kinds, true ) ? 'paid' : ( in_array( 'hosted', $kinds, true ) ? 'hosted' : '' );
+}
+
 /** "Chef Jiang, Springfield" with the place linked. */
 function ltef_crumbs_place_line( $place_id ) {
 	if ( ! $place_id || 'publish' !== get_post_status( $place_id ) ) {
@@ -267,11 +281,13 @@ function ltef_crumbs_html( $id, $mode = 'brevo' ) {
 			$place = (int) $b['place'];
 			$url   = $place && 'publish' === get_post_status( $place ) ? get_permalink( $place ) : '';
 			$img   = (int) $b['img'] ? wp_get_attachment_image_url( (int) $b['img'], 'large' ) : '';
+			$kind  = $place ? ltef_crumbs_visit_kind( $place, $d['month'] ) : '';
+			$deal  = $kind ? ' <span style="display:inline-block;font-size:12px;font-weight:bold;color:#46583E;background:#EEF3E6;padding:1px 7px;border-radius:999px">' . ( 'paid' === $kind ? 'Paid visit' : 'Hosted visit' ) . '</span>' : '';
 			$alt   = trim( $b['dish'] . ( $place ? ', ' . html_entity_decode( get_the_title( $place ), ENT_QUOTES, 'UTF-8' ) : '' ) );
 			$pic   = $img ? '<img src="' . esc_url( $img ) . '" alt="' . esc_attr( $alt ) . '" width="262" style="display:block;width:100%;max-width:262px;height:auto;border-radius:10px;border:0">' : '';
 			$c     = ( $pic ? ( $url ? '<a href="' . esc_url( $url ) . '">' . $pic . '</a>' : $pic ) : '' )
 				. '<p style="margin:10px 0 2px;font-weight:bold;font-size:17px;color:#1E3B2A">' . esc_html( $b['dish'] ) . '</p>'
-				. ( $place ? '<p style="margin:0 0 6px;font-size:15px">' . ltef_crumbs_place_line( $place ) . '</p>' : '' )
+				. ( $place ? '<p style="margin:0 0 6px;font-size:15px">' . ltef_crumbs_place_line( $place ) . $deal . '</p>' : '' )
 				. ( '' !== trim( $b['line'] ) ? '<p style="margin:0 0 6px;font-size:15px;font-style:italic">“' . esc_html( trim( $b['line'] ) ) . '”</p>' : '' );
 			$cells[] = '<td class="crumbs-col" width="50%" valign="top" style="padding:0 8px 18px">' . $c . '</td>';
 		}
@@ -280,7 +296,7 @@ function ltef_crumbs_html( $id, $mode = 'brevo' ) {
 			$grid .= '<tr>' . implode( '', $pair ) . ( 1 === count( $pair ) ? '<td class="crumbs-col" width="50%" style="padding:0 8px 18px"></td>' : '' ) . '</tr>';
 		}
 		$n     = count( $bites );
-		$rows .= ltef_crumbs_section( ltef_crumbs_h2( 3 === $n ? 'Her 3 best bites' : 'Tina’s best bites' ) . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 -8px">' . $grid . '</table>' );
+		$rows .= ltef_crumbs_section( ltef_crumbs_h2( 3 === $n ? 'Her 3 best bites' : 'Tina’s best bites of ' . wp_date( 'F', strtotime( $d['month'] . '-15 12:00' ) ) ) . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 -8px">' . $grid . '</table>' );
 	}
 
 	// Readers.
