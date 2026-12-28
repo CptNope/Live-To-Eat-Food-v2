@@ -121,17 +121,24 @@ function ltef_crumbs_month_places( $month ) {
 	if ( ! preg_match( '/^\d{4}-\d{2}$/', (string) $month ) ) {
 		return array();
 	}
-	return get_posts(
-		array(
-			'post_type'   => 'ltef_place',
-			'post_status' => 'publish',
-			'numberposts' => -1,
-			'orderby'     => 'title',
-			'order'       => 'ASC',
-			'meta_key'    => 'ltef_tina_date', // phpcs:ignore WordPress.DB.SlowDBQuery
-			'meta_value'  => $month, // phpcs:ignore WordPress.DB.SlowDBQuery
-		)
-	);
+	$base  = array( 'post_type' => 'ltef_place', 'post_status' => 'publish', 'numberposts' => -1 );
+	$first = get_posts( $base + array( 'meta_key' => 'ltef_tina_date', 'meta_value' => $month ) ); // phpcs:ignore WordPress.DB.SlowDBQuery
+	// Return visits: a line in "More videos" from that month counts too.
+	$more  = get_posts( $base + array( 'meta_query' => array( array( 'key' => 'ltef_more_videos', 'value' => $month, 'compare' => 'LIKE' ) ) ) ); // phpcs:ignore WordPress.DB.SlowDBQuery
+	$out   = array();
+	foreach ( $first as $p ) {
+		$out[ $p->ID ] = $p;
+	}
+	foreach ( $more as $p ) {
+		foreach ( ltef_more_videos( $p->ID ) as $v ) {
+			if ( substr( (string) $v['month'], 0, 7 ) === $month ) {
+				$out[ $p->ID ] = $p;
+				break;
+			}
+		}
+	}
+	uasort( $out, function ( $a, $b ) { return strcasecmp( $a->post_title, $b->post_title ); } );
+	return array_values( $out );
 }
 
 /** Woo-pons still good on the send date. */
