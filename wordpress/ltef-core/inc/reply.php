@@ -207,11 +207,11 @@ function ltef_handle_reply() {
 }
 
 /** "Add an email sent elsewhere": paste a reply sent from a mailbox so the thread on the item stays complete. */
-function ltef_reply_log_form( $post ) {
+function ltef_reply_log_form( $post, $thread = false ) {
 	$id = (int) $post->ID;
 	$me = wp_get_current_user()->user_email;
 	return sprintf(
-		'<details class="ltef-reply"><summary>Add an email sent or received elsewhere</summary><form method="post" action="%1$s" class="ltef-reply__form"><input type="hidden" name="action" value="ltef_reply_log"><input type="hidden" name="post" value="%2$d">%3$s'
+		'<details class="ltef-reply"' . ( $thread ? ' open' : '' ) . '><summary>Add an email sent or received elsewhere</summary><form method="post" action="%1$s" class="ltef-reply__form"><input type="hidden" name="action" value="ltef_reply_log"><input type="hidden" name="post" value="%2$d">' . ( $thread ? '<input type="hidden" name="thread" value="1">' : '' ) . '%3$s'
 		. '<p class="description">For a reply sent from your own mailbox, or their answer that came to it, so the whole team can read the whole thread here. Put their address in From for one they sent. Adding the same email again just corrects its date. Nothing is emailed.</p>'
 		. '<p><label for="ltef-lf-%2$d">From</label><input type="email" id="ltef-lf-%2$d" name="from" value="%4$s" required></p>'
 		. '<p><label for="ltef-lt-%2$d">To</label><input type="email" id="ltef-lt-%2$d" name="to" value="%5$s" required></p>'
@@ -249,8 +249,10 @@ function ltef_handle_reply_log() {
 	$message = isset( $_POST['message'] ) ? sanitize_textarea_field( wp_unslash( $_POST['message'] ) ) : '';
 	$when    = isset( $_POST['when'] ) ? sanitize_text_field( wp_unslash( $_POST['when'] ) ) : '';
 	$at      = date_create_immutable( $when, wp_timezone() );
-	$back    = function ( $done, $note ) {
-		wp_safe_redirect( add_query_arg( array( 'ltef_done' => $done, 'ltef_note' => rawurlencode( $note ) ), admin_url( 'admin.php?page=ltef-review' ) ) );
+	$thread  = ! empty( $_POST['thread'] );
+	$back    = function ( $done, $note ) use ( $thread, $id ) {
+		$page = $thread ? admin_url( 'admin.php?page=ltef-thread&post=' . $id ) : admin_url( 'admin.php?page=ltef-review' );
+		wp_safe_redirect( add_query_arg( array( 'ltef_done' => $done, 'ltef_note' => rawurlencode( $note ) ), $page ) );
 		exit;
 	};
 	if ( ! is_email( $from ) || ! is_email( $to ) || '' === $subject || '' === trim( $message ) || ! $at ) {
@@ -371,3 +373,50 @@ add_action(
 		$back( 'Sent to ' . $to . ( $cc ? ', copying ' . implode( ', ', wp_list_pluck( $cc, 'email' ) ) : '' ) . ', from ' . $from . ' through Brevo. You got a copy.' );
 	}
 );
+
+/* ------------------------------------------------------------------ The thread for any message, even after it's handled */
+
+// Approved or declined messages leave the queue, but emails keep coming. Each message's edit screen links to its
+// own thread page, where the whole conversation shows and a reply that came to a mailbox can be added.
+add_action(
+	'add_meta_boxes_ltef_submission',
+	function ( $post ) {
+		add_meta_box(
+			'ltef-thread',
+			'Emails with them',
+			function ( $post ) {
+				$log = ltef_reply_history( $post->ID );
+				echo $log ? $log : '<p>No emails recorded yet.</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped as built.
+				echo '<p><a class="button" href="' . esc_url( admin_url( 'admin.php?page=ltef-thread&post=' . (int) $post->ID ) ) . '">Open the thread to add an email</a></p>';
+			},
+			'ltef_submission',
+			'normal',
+			'high'
+		);
+	}
+);
+
+add_action(
+	'admin_menu',
+	function () {
+		add_submenu_page( null, 'Emails with them', 'Emails with them', 'edit_others_posts', 'ltef-thread', 'ltef_thread_page' );
+	}
+);
+
+function ltef_thread_page() {
+	$id   = isset( $_GET['post'] ) ? absint( $_GET['post'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$post = $id ? get_post( $id ) : null;
+	if ( ! $post || 'ltef_submission' !== $post->post_type || ! current_user_can( 'edit_post', $id ) ) {
+		echo '<div class="wrap"><p>That message wasn’t found.</p></div>';
+		return;
+	}
+	$note = isset( $_GET['ltef_note'] ) ? sanitize_text_field( wp_unslash( rawurldecode( $_GET['ltef_note'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended,WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+	echo '<div class="wrap"><h1>' . esc_html( get_the_title( $post ) ) . '</h1>';
+	if ( $note ) {
+		echo '<div class="notice notice-success"><p>' . esc_html( $note ) . '</p></div>';
+	}
+	$log = ltef_reply_history( $id );
+	echo $log ? $log : '<p>No emails recorded yet.</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped as built.
+	echo ltef_reply_log_form( $post, true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped as built.
+	echo '<p><a href="' . esc_url( get_edit_post_link( $id ) ) . '">Back to the message</a></p></div>';
+}
